@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f19">
+<meta name="description" content="Elektronik Laboratuvarı ve Devre Kütüphanesi: simülasyon, ölçüm rehberi, şemalar, arıza bulma ve yapay zekâ asistanı.">
+<title>Elektronik Laboratuvarı &amp; Devre Kütüphanesi</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img src="icon.svg" alt="" width="34" height="34"><div><b>Elektronik Pro Lab</b><small>Devre Kütüphanesi</small></div></div>
+  <button id="openPalette" class="searchbtn" type="button"><span>🔍 Ara: devre, parça, arıza…</span><kbd>Ctrl K</kbd></button>
+  <button id="openSettings" class="iconbtn" type="button" title="Ayarlar ve yedekleme" aria-label="Ayarlar">⚙️</button>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="lab"><i>⚡</i><span>Laboratuvar</span></button>
+  <button data-tab="parts"><i>🧩</i><span>Komponent</span></button>
+  <button data-tab="schem"><i>📐</i><span>Şemalar</span></button>
+  <button data-tab="fault"><i>🛠️</i><span>Arıza &amp; Quiz</span></button>
+  <button data-tab="vision"><i>📷</i><span>Görsel Analiz</span></button>
+  <button data-tab="mentor"><i>🎓</i><span>Akıl Hocası</span></button>
+</nav>
+
+<main>
+  <section class="page" id="page-lab">
+    <h1>Canlı Devre Simülatörü</h1>
+    <div class="grid two">
+      <div class="card"><div id="simStage" class="svgbox"></div><div id="simAlert" class="alert" role="status"></div></div>
+      <div class="card">
+        <label class="slider">Pil gerilimi <output id="outV"></output><input type="range" id="slV" min="0" max="12" step="0.1" value="9"></label>
+        <label class="slider">Direnç <output id="outR"></output><input type="range" id="slR" min="47" max="2200" step="1" value="470"></label>
+        <label class="field">LED rengi
+          <select id="ledColor">
+            <option value="red">Kırmızı (Vf ≈ 2,0 V)</option>
+            <option value="green">Yeşil (Vf ≈ 2,2 V)</option>
+            <option value="blue">Mavi (Vf ≈ 3,0 V)</option>
+          </select>
+        </label>
+        <div class="row"><button id="swBtn" class="btn primary" type="button"></button><button id="newLed" class="btn warn" type="button" hidden>Yeni LED tak</button></div>
+        <div class="stats">
+          <div><small>Akım</small><b id="stI"></b></div>
+          <div><small>Direnç üstü</small><b id="stVr"></b></div>
+          <div><small>LED üstü</small><b id="stVf"></b></div>
+          <div><small>Direnç gücü</small><b id="stP"></b></div>
+        </div>
+        <p class="muted">I = (V<sub>pil</sub> − V<sub>f</sub>) / R. Bu örnekte 20 mA üstü uyarı verir, 30 mA üstü LED'i yakar. Gerçek LED'de sınır değerler için veri sayfasına bak.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="page" id="page-parts">
+    <h1>Komponent Ansiklopedisi</h1>
+    <input type="search" id="partSearch" class="input" placeholder="Parça ara: direnç, mosfet, 555…">
+    <div id="partList" class="chips"></div>
+    <div id="partDetail"></div>
+  </section>
+
+  <section class="page" id="page-schem">
+    <h1>Devre Şemaları Kütüphanesi</h1>
+    <input type="search" id="schemSearch" class="input" placeholder="yürüyen ışık, LM317, otomatik fan, PWM motor, LM386…">
+    <div id="schemList" class="cards"></div>
+    <div id="schemDetail"></div>
+  </section>
+
+  <section class="page" id="page-fault">
+    <h1>Arıza Tespit Laboratuvarı</h1>
+    <div class="seg" id="faultSeg">
+      <button data-mode="wizard">🧭 Belirti Sihirbazı</button>
+      <button data-mode="hunt">🎯 Arıza Avcısı</button>
+      <button data-mode="quiz">🧠 Quiz &amp; Tekrar</button>
+    </div>
+    <div id="faultBody"></div>
+  </section>
+
+  <section class="page" id="page-vision">
+    <h1>Fotoğraftan Parça ve Kart Analizi</h1>
+    <div class="card">
+      <div class="seg" id="visionMode">
+        <button data-v="part" class="on">Parça / SMD Tanıma</button>
+        <button data-v="pcb">Kart (PCB) Tanıma</button>
+      </div>
+      <div id="dropzone" class="drop">
+        <p>Fotoğrafları buraya sürükle (en fazla 5)</p>
+        <div class="row center">
+          <label class="btn primary">📷 Kamerayla çek<input type="file" id="camInput" accept="image/*" capture="environment" hidden></label>
+          <label class="btn">🖼️ Dosyadan seç<input type="file" id="fileInput" accept="image/*" multiple hidden></label>
+        </div>
+      </div>
+      <div id="gallery" class="gallery"></div>
+      <textarea id="visionNote" class="input" rows="2" placeholder="İsteğe bağlı not: cihazın adı, arıza belirtisi…"></textarea>
+      <div class="row"><button id="analyzeBtn" class="btn primary" type="button">Analiz et</button><button id="clearPhotos" class="btn" type="button">Temizle</button></div>
+      <p class="muted">Fotoğraflar cihazında küçültülür ve yalnızca analiz için Google Gemini API'sine gönderilir. Yapay zekâ yanılabilir; değerleri ölçerek doğrula.</p>
+    </div>
+    <div id="visionChat" class="chat"></div>
+    <form id="visionForm" class="composer" hidden>
+      <input class="input" id="visionAsk" placeholder="Bu fotoğraflar hakkında soru sor…" autocomplete="off">
+      <button class="btn primary">Sor</button>
+    </form>
+    <button id="saveVision" class="btn" type="button" hidden>💾 Analizi arşive kaydet</button>
+  </section>
+
+  <section class="page" id="page-mentor">
+    <h1>Akıl Hocası</h1>
+    <p class="muted" id="keyHint"></p>
+    <div id="mentorChat" class="chat"></div>
+    <form id="mentorForm" class="composer">
+      <textarea class="input" id="mentorAsk" rows="2" placeholder="Malzeme, ölçüm, kart arızası veya istediğin devre şemasını sor…"></textarea>
+      <button class="btn primary">Gönder</button>
+    </form>
+    <button id="mentorClear" class="btn" type="button">Sohbeti temizle</button>
+    <h2>Yerel Arşiv</h2>
+    <input type="search" id="archSearch" class="input" placeholder="Arşivde ara…">
+    <div id="archive"></div>
+  </section>
+</main>
+
+<div id="palette" class="modal" hidden>
+  <div class="modalbox">
+    <input id="palInput" class="input" placeholder="Ara…" autocomplete="off">
+    <ul id="palList"></ul>
+    <p class="muted">↑ ↓ seç · Enter aç · Esc kapat</p>
+  </div>
+</div>
+
+<div id="settings" class="modal" hidden>
+  <div class="modalbox">
+    <h2>Ayarlar</h2>
+    <label class="field">Gemini API anahtarı (Google AI Studio)
+      <input type="password" id="apiKey" class="input" autocomplete="off" placeholder="Anahtarını yapıştır">
+    </label>
+    <label class="field">Ana model <input id="model1" class="input"></label>
+    <label class="field">Yedek model <input id="model2" class="input"></label>
+    <p class="muted">Anahtar yalnızca bu tarayıcıda saklanır ve yedek dosyasına yazılmaz. Ortak bilgisayarda kullanma.</p>
+    <div class="row"><button id="saveSettings" class="btn primary" type="button">Kaydet</button><button id="delKey" class="btn warn" type="button">Anahtarı sil</button></div>
+    <h3>Yedekleme</h3>
+    <div class="row">
+      <button id="exportBtn" class="btn" type="button">⬇️ JSON dışa aktar</button>
+      <label class="btn">⬆️ JSON içe aktar<input type="file" id="importInput" accept=".json,application/json" hidden></label>
+    </div>
+    <button id="closeSettings" class="btn" type="button">Kapat</button>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status"></div>
+
+<script src="components.js"></script>
+<script src="schematics.js"></script>
+<script src="troubleshoot.js"></script>
+<script src="circuits.js"></script>
+<script src="ai.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
