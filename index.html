@@ -19,12 +19,13 @@
 </header>
 
 <nav class="tabs" id="tabs">
-  <button data-tab="lab"><i>⚡</i><span>Laboratuvar</span></button>
-  <button data-tab="parts"><i>🧩</i><span>Komponent</span></button>
-  <button data-tab="schem"><i>📐</i><span>Şemalar</span></button>
-  <button data-tab="fault"><i>🛠️</i><span>Arıza &amp; Quiz</span></button>
-  <button data-tab="vision"><i>📷</i><span>Görsel Analiz</span></button>
-  <button data-tab="mentor"><i>🎓</i><span>Akıl Hocası</span></button>
+  <button data-tab="lab" aria-label="Laboratuvar"><i>⚡</i><span class="long">Laboratuvar</span><span class="short">Lab</span></button>
+  <button data-tab="parts" aria-label="Komponent"><i>🧩</i><span class="long">Komponent</span><span class="short">Parça</span></button>
+  <button data-tab="meter" aria-label="Ölçü Aleti"><i>📟</i><span class="long">Ölçü Aleti</span><span class="short">Ölçü</span></button>
+  <button data-tab="schem" aria-label="Şemalar"><i>📐</i><span class="long">Şemalar</span><span class="short">Şema</span></button>
+  <button data-tab="fault" aria-label="Arıza &amp; Quiz"><i>🛠️</i><span class="long">Arıza &amp; Quiz</span><span class="short">Arıza</span></button>
+  <button data-tab="vision" aria-label="Görsel Analiz"><i>📷</i><span class="long">Görsel Analiz</span><span class="short">Görsel</span></button>
+  <button data-tab="mentor" aria-label="Akıl Hocası"><i>🎓</i><span class="long">Akıl Hocası</span><span class="short">Hoca</span></button>
 </nav>
 
 <main>
@@ -59,6 +60,25 @@
     <input type="search" id="partSearch" class="input" placeholder="Parça ara: direnç, mosfet, 555…">
     <div id="partList" class="chips"></div>
     <div id="partDetail"></div>
+  </section>
+
+  <section class="page" id="page-meter">
+    <h1>Ölçü Aleti</h1>
+    <div id="meterChips" class="chips"></div>
+    <label for="meterQ"><b>Ne ölçmek istiyorsun?</b></label>
+    <form id="meterForm" class="composer">
+      <input class="input" id="meterQ" placeholder="Bilmiyorsan buraya yaz" autocomplete="off">
+      <button class="btn primary">Bul</button>
+    </form>
+    <div id="meterAnswer" class="chat"></div>
+    <h2>Ne Ölçeceksin?</h2>
+    <p class="muted">Mod bilmene gerek yok: elindeki şeye dokun.</p>
+    <div id="topicCards" class="topics"></div>
+    <div class="card meterwrap" id="meterCard"><div id="meterFace"></div><div id="meterSteps"><p class="muted">Bir kart veya kısayol seç: kadran döner, kullanılacak yuvalar yanar, adımlar açılır.</p></div></div>
+    <div class="card">
+      <h2>Mod / Sembol Kartı</h2>
+      <div id="symbolList" class="symbols"></div>
+    </div>
   </section>
 
   <section class="page" id="page-schem">
@@ -139,6 +159,8 @@
     <label class="field">Yedek model <input id="model2" class="input"></label>
     <p class="muted">Anahtar yalnızca bu tarayıcıda saklanır ve yedek dosyasına yazılmaz. Ortak bilgisayarda kullanma.</p>
     <div class="row"><button id="saveSettings" class="btn primary" type="button">Kaydet</button><button id="delKey" class="btn warn" type="button">Anahtarı sil</button></div>
+    <h3>Yanıt hafızası</h3>
+    <div class="row"><button id="clearCache" class="btn warn" type="button">Hafızayı temizle</button><span class="muted" id="cacheCount"></span></div>
     <h3>Yedekleme</h3>
     <div class="row">
       <button id="exportBtn" class="btn" type="button">⬇️ JSON dışa aktar</button>
@@ -156,6 +178,7 @@
 <script src="troubleshoot.js"></script>
 <script src="circuits.js"></script>
 <script src="ai.js"></script>
+<script src="multimeter.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
