@@ -89,9 +89,10 @@
         <p>Fotoğrafları buraya sürükle (en fazla 5)</p>
         <div class="row center">
           <label class="btn primary">📷 Kamerayla çek<input type="file" id="camInput" accept="image/*" capture="environment" hidden></label>
-          <label class="btn">🖼️ Dosyadan seç<input type="file" id="fileInput" accept="image/*" multiple hidden></label>
+          <label class="btn">🖼️ Dosyadan seç<input type="file" id="fileInput" accept="image/*,.heic,.heif" multiple hidden></label>
         </div>
       </div>
+      <p id="visionStatus" class="status" role="status" hidden></p>
       <div id="gallery" class="gallery"></div>
       <textarea id="visionNote" class="input" rows="2" placeholder="İsteğe bağlı not: cihazın adı, arıza belirtisi…"></textarea>
       <div class="row"><button id="analyzeBtn" class="btn primary" type="button">Analiz et</button><button id="clearPhotos" class="btn" type="button">Temizle</button></div>
@@ -149,6 +150,7 @@
 
 <div id="toast" class="toast" role="status"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js" defer></script>
 <script src="components.js"></script>
 <script src="schematics.js"></script>
 <script src="troubleshoot.js"></script>

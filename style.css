@@ -108,5 +108,21 @@ li{margin:.25rem 0}
  .tabs i{font-size:1.15rem}
  main{padding:12px 12px 100px}
  .brand div,.searchbtn kbd{display:none}
+ .tabs{display:flex;justify-content:space-around;align-items:stretch}
+ .tabs button{flex:1 1 0;justify-content:flex-start;overflow:hidden;text-align:center;border-radius:10px}
+ .tabs span{display:block;max-width:100%;overflow-wrap:anywhere}
+ html{scroll-padding-bottom:110px}
+ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+ .toast{bottom:calc(96px + env(safe-area-inset-bottom))}
 }
+@media (max-width:480px){
+ .tabs{padding-left:0;padding-right:0}
+ .tabs button{font-size:10px;padding:5px 0;letter-spacing:-.2px}
+ .tabs i{font-size:16px}
+}
+@media (max-width:359px){
+ .tabs button{font-size:9px;letter-spacing:-.4px}
+}
+.status{color:var(--cyan);white-space:pre-line;margin:8px 0}
+.status.error{color:var(--red)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

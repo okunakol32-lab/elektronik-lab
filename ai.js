@@ -134,9 +134,29 @@ const Mentor = {
   }
 };
 
+/* HEIC / HEIF: uzantıdan veya MIME türünden tanı (Android bazen türü boş bırakır) */
+const isHeic = f => /\.(heic|heif)$/i.test(f.name || '') || /^image\/hei[cf](-sequence)?$/i.test(f.type || '');
+
+async function heicToJpeg(file) {
+  try {
+    if (typeof heic2any !== 'function') throw new Error('Dönüştürücü yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.');
+    const out = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.85 });
+    return Array.isArray(out) ? out[0] : out; // çoklu (seri) HEIC dosyasında ilk kare
+  } catch (e) {
+    // Yedek: bazı tarayıcılar (ör. Safari) HEIC açabilir; uzantısı yanlış JPEG'ler de buradan geçer
+    try { (await createImageBitmap(file)).close(); return file; } catch (ignored) { /* tarayıcı da açamıyor */ }
+    const detail = (e && e.message) || String(e);
+    const why = /yüklenemedi/.test(detail) ? detail
+      : /LIBHEIF|format not supported/i.test(detail) ? 'Dosya bozuk olabilir veya bu HEIC türü desteklenmiyor.'
+      : 'Dosya bozuk veya okunamıyor.';
+    throw new Error(`HEIC fotoğraf dönüştürülemedi (${file.name}). ${why} Fotoğrafı telefonda JPEG olarak kaydedip ya da ekran görüntüsünü alıp tekrar ekle.`);
+  }
+}
+
 /* Fotoğrafı en uzun kenar 1024 px, JPEG 0.8 olacak şekilde sıkıştırır */
 async function compressImage(file) {
   let img, url;
+  if (isHeic(file)) file = await heicToJpeg(file);
   try { img = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
   catch (e) {
     url = URL.createObjectURL(file);
@@ -155,7 +175,7 @@ async function compressImage(file) {
 
 const Vision = {
   MAX: 5, LABELS: ['Ön Yüz', 'Arka Yüz / Lehim', 'Yakın Plan', 'Yan Görünüm', 'Yazı / Etiket'],
-  photos: [], history: [], mode: 'part', isLoading: false, lastReport: '', queue: Promise.resolve(),
+  photos: [], history: [], mode: 'part', isLoading: false, converting: 0, lastReport: '', queue: Promise.resolve(),
   init() {
     ['camInput', 'fileInput'].forEach(id => $('#' + id).addEventListener('change', e => { this.add([...e.target.files]); e.target.value = ''; }));
     const dz = $('#dropzone');
@@ -169,7 +189,7 @@ const Vision = {
       this.mode = b.dataset.v; $$('#visionMode button').forEach(x => x.classList.toggle('on', x === b)); this.reset();
     });
     $('#analyzeBtn').onclick = () => this.analyze();
-    $('#clearPhotos').onclick = () => { if (this.isLoading) return; this.photos = []; $('#visionNote').value = ''; this.reset(); this.gallery(); };
+    $('#clearPhotos').onclick = () => { if (this.isLoading || this.converting) return; this.status(''); this.photos = []; $('#visionNote').value = ''; this.reset(); this.gallery(); };
     $('#visionForm').addEventListener('submit', e => { e.preventDefault(); this.ask(); });
     $('#saveVision').onclick = () => {
       const title = (this.mode === 'part' ? 'Parça analizi' : 'Kart analizi') + ($('#visionNote').value.trim() ? ': ' + $('#visionNote').value.trim() : '');
@@ -177,18 +197,32 @@ const Vision = {
       if (Archive.add('vision', title, full)) toast('Analiz arşive kaydedildi');
     };
   },
+  status(msg, error) {
+    const el = $('#visionStatus');
+    el.textContent = msg; el.hidden = !msg; el.classList.toggle('error', !!error);
+  },
   add(files) {
+    if (!files.length) return;
+    this.converting++; // dönüştürme bitmeden analiz/temizle çalışmasın
     this.queue = this.queue.then(async () => {
       if (this.isLoading) return;
+      const errors = [];
+      this.status('');
       for (const f of files) {
-        if (f.type && !f.type.startsWith('image/')) continue;
+        const heic = isHeic(f);
+        if (!heic && f.type && !f.type.startsWith('image/')) continue;
         if (this.photos.length >= this.MAX) { toast('En fazla 5 fotoğraf eklenebilir'); break; }
+        if (heic) this.status("HEIC fotoğraf JPEG'e dönüştürülüyor...");
         try {
           this.photos.push({ url: await compressImage(f), label: this.LABELS[Math.min(this.photos.length, 2)] });
           this.reset(); this.gallery();
-        } catch (e) { toast('Bu görsel açılamadı: ' + f.name); }
+        } catch (e) {
+          errors.push(heic && e instanceof Error ? e.message : `Bu görsel açılamadı: ${f.name}. JPEG veya PNG olarak tekrar dene.`);
+        }
       }
-    });
+      this.status(errors.join('\n'), true);
+    }).catch(() => this.status('Fotoğraf eklenirken beklenmeyen bir hata oluştu.', true))
+      .finally(() => { this.converting--; });
   },
   reset() {
     this.history = [];
@@ -205,6 +239,7 @@ const Vision = {
   },
   async analyze() {
     if (this.isLoading) return;
+    if (this.converting) { toast('Fotoğraflar hazırlanıyor, bitince tekrar bas'); return; }
     if (!this.photos.length) { toast('Önce en az bir fotoğraf ekle'); return; }
     this.reset();
     const parts = [];

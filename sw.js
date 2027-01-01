@@ -1,4 +1,4 @@
-const CACHE_NAME = 'elektronik-pro-lab-v1';
+const CACHE_NAME = 'elektronik-pro-lab-v2';
 const PREFIX = 'elektronik-pro-lab-';
 const ASSETS = ['./', './index.html', './style.css', './components.js', './schematics.js', './troubleshoot.js',
   './circuits.js', './ai.js', './app.js', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
