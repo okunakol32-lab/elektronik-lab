@@ -1,7 +1,7 @@
-const CACHE_NAME = 'elektronik-pro-lab-v2';
+const CACHE_NAME = 'elektronik-pro-lab-v7';
 const PREFIX = 'elektronik-pro-lab-';
 const ASSETS = ['./', './index.html', './style.css', './components.js', './schematics.js', './troubleshoot.js',
-  './circuits.js', './ai.js', './app.js', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
+  './circuits.js', './ai.js', './multimeter.js', './app.js', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));

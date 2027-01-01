@@ -75,7 +75,7 @@ const Quiz = {
 
 /* ---- Yedekleme ---- */
 const Backup = {
-  KEYS: ['srs', 'hunt', 'arch', 'mentor', 'settings'],
+  KEYS: ['srs', 'hunt', 'arch', 'mentor', 'settings', 'cache'],
   export() {
     const data = {};
     this.KEYS.forEach(k => { const v = Store.get(k, null); if (v !== null) data[k] = v; });
@@ -88,6 +88,7 @@ const Backup = {
   valid(k, v) {
     const obj = x => x !== null && typeof x === 'object' && !Array.isArray(x);
     if (k === 'arch') return Array.isArray(v) && v.every(x => obj(x) && typeof x.id === 'string' && typeof x.q === 'string' && typeof x.a === 'string' && typeof x.t === 'number');
+    if (k === 'cache') return Array.isArray(v) && v.every(x => obj(x) && ['s', 'k', 'q', 'a'].every(f => typeof x[f] === 'string'));
     if (k === 'mentor') return Array.isArray(v) && v.every((x, i) => obj(x) && x.role === (i % 2 ? 'model' : 'user') && typeof x.text === 'string');
     if (k === 'srs') return obj(v) && Object.values(v).every(x => obj(x) && ['box', 'due', 'right', 'wrong'].every(f => Number.isFinite(x[f])) && x.box >= 0 && x.box <= 4);
     return obj(v);
@@ -107,7 +108,7 @@ const Backup = {
 
 /* ---- Uygulama: sekmeler, komut paleti, ayarlar ---- */
 const App = {
-  TABS: { lab: 'Laboratuvar', parts: 'Komponent Ansiklopedisi', schem: 'Devre Şemaları', fault: 'Arıza & Quiz', vision: 'Görsel Analiz', mentor: 'Akıl Hocası' },
+  TABS: { lab: 'Laboratuvar', parts: 'Komponent Ansiklopedisi', meter: 'Ölçü Aleti', schem: 'Devre Şemaları', fault: 'Arıza & Quiz', vision: 'Görsel Analiz', mentor: 'Akıl Hocası' },
   sel: 0, results: [],
   go(tab) {
     if (!this.TABS[tab]) tab = 'lab';
@@ -123,6 +124,7 @@ const App = {
       ...Object.entries(this.TABS).map(([k, v]) => ({ t: v, k: 'Sekme', h: v, go: () => this.go(k) })),
       ...SCHEMATICS.map(s => ({ t: s.ad, k: 'Devre', h: s.ad + ' ' + s.tags, go: () => { this.go('schem'); $('#schemSearch').value = ''; Schem.list(SCHEMATICS); Schem.open(s.id); } })),
       ...COMPONENTS.map(c => ({ t: c.ad, k: 'Parça', h: c.ad + ' ' + c.tags + ' olcum', go: () => { this.go('parts'); $('#partSearch').value = ''; Parts.show(c.id); } })),
+      ...SHORTCUTS.map(g => ({ t: g.ad, k: 'Ölçüm', h: g.ad + ' ' + g.alias, go: () => { this.go('meter'); $('#meterAnswer').innerHTML = ''; Meter.show(g); } })),
       ...WIZARD.map(w => ({ t: w.ad, k: 'Arıza', h: w.ad + ' ariza', go: () => { this.go('fault'); Fault.start(w.id); } })),
       ...HUNTS.map((h, i) => ({ t: h.ad, k: 'Senaryo', h: h.ad + ' senaryo oyun', go: () => { this.go('fault'); Fault.openHunt(i); } })),
       { t: 'Quiz & Tekrar', k: 'Quiz', h: 'quiz tekrar renk kodu ohm', go: () => { this.go('fault'); Fault.setMode('quiz'); } },
@@ -149,10 +151,11 @@ const App = {
     $('#apiKey').value = Gemini.key();
     $('#model1').value = s.model1 || DEFAULT_MODELS[0];
     $('#model2').value = s.model2 || DEFAULT_MODELS[1];
+    $('#cacheCount').textContent = Cache.all().length + ' kayıtlı yanıt';
     $('#settings').hidden = false;
   },
   init() {
-    Sim.init(); Parts.init(); Schem.init(); Fault.init(); Vision.init(); Mentor.init();
+    Sim.init(); Parts.init(); Schem.init(); Fault.init(); Vision.init(); Mentor.init(); Meter.init();
     $$('#tabs button').forEach(b => b.onclick = () => this.go(b.dataset.tab));
     window.addEventListener('hashchange', () => this.go(location.hash.slice(1)));
     this.go(location.hash.slice(1));
@@ -178,9 +181,10 @@ const App = {
       $('#settings').hidden = true; this.keyHint();
     };
     $('#delKey').onclick = () => { Store.del('apiKey'); $('#apiKey').value = ''; this.keyHint(); toast('Anahtar silindi'); };
+    $('#clearCache').onclick = () => { if (confirm('Kayıtlı AI yanıtları silinsin mi?')) { Store.del('cache'); $('#cacheCount').textContent = '0 kayıtlı yanıt'; } };
     $('#exportBtn').onclick = () => Backup.export();
     $('#importInput').addEventListener('change', e => { if (e.target.files[0]) Backup.import(e.target.files[0]); e.target.value = ''; });
-    if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('./sw.js').catch(() => {});
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
   }
 };
 App.init();
