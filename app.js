@@ -147,12 +147,14 @@ const App = {
   },
   choose(i) { const r = this.results[i]; if (!r) return; this.closePalette(); r.go(); },
   settings() {
+    $('#settings').hidden = false; // aşağıda bir hata olsa bile pencere açılır
     const s = Store.get('settings', {});
     $('#apiKey').value = Gemini.key();
     $('#model1').value = s.model1 || DEFAULT_MODELS[0];
     $('#model2').value = s.model2 || DEFAULT_MODELS[1];
-    $('#cacheCount').textContent = Cache.all().length + ' kayıtlı yanıt';
-    $('#settings').hidden = false;
+    // Eski bir ai.js yüklüyse `Cache` tarayıcının yerleşik nesnesidir ve all() içermez.
+    const kayit = typeof Cache !== 'undefined' && typeof Cache.all === 'function' ? Cache.all() : Store.get('cache', []);
+    $('#cacheCount').textContent = (Array.isArray(kayit) ? kayit.length : 0) + ' kayıtlı yanıt';
   },
   init() {
     Sim.init(); Parts.init(); Schem.init(); Fault.init(); Vision.init(); Mentor.init(); Meter.init();

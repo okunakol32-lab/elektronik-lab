@@ -9,50 +9,117 @@ const PROMPTS = {
   pcb: 'Bu fotoğraflar AYNI devre kartının ön/arka yüzü ve yakın planları. Çapraz okuyarak raporla: 1) Kart büyük olasılıkla ne 2) Başlıca parçalar ve soketler 3) Görünen bakır yol ve bağlantı mantığı 4) Gözle görülen hasarlar (şişmiş kondansatör, soğuk lehim, yanık, çatlak) ve hangi fotoğrafta 5) Önerilen multimetre kontrolleri 6) Emin olmadığın noktalar.'
 };
 
+const MSG = {
+  quota: 'API kotası doldu veya hız sınırına ulaşıldı. Biraz bekleyip tekrar deneyin.',
+  missing: 'İstenen AI modeli veya kaynak bulunamadı.',
+  key: 'API anahtarı geçersiz veya yetkisiz. Ayarlar\'dan kontrol edin.',
+  net: 'İnternet bağlantısı kurulamadı. Yerel rehberler ve hafıza çalışmaya devam ediyor.',
+  server: 'Google sunucusu şu an yanıt veremiyor. Biraz sonra tekrar deneyin.'
+};
+
 const Gemini = {
   key: () => Store.get('apiKey', ''),
   models() { const s = Store.get('settings', {}); return [...new Set([s.model1 || DEFAULT_MODELS[0], s.model2 || DEFAULT_MODELS[1]])]; },
-  explain(status, msg) {
-    const m = String(msg || '');
-    if (status === 400 && /api.?key/i.test(m) || status === 401) return 'Geçersiz API anahtarı. Ayarlardan anahtarı kontrol et.';
-    if (status === 400) return 'Geçersiz istek.';
-    if (status === 403) return 'Erişim reddedildi: anahtarın bu modele veya API’ye izni yok.';
-    if (status === 404) return 'Model bulunamadı. Ayarlardan model adını güncelle.';
-    if (status === 429) return 'Hız sınırı / kota aşıldı. Biraz bekleyip tekrar dene.';
-    if (status >= 500) return 'Google sunucusu şu an yanıt veremiyor.';
-    return 'İstek başarısız.';
+  /* Gerçek HTTP kodu ve Google'ın error.status alanı birlikte değerlendirilir */
+  kind(code, status, message, reason) {
+    if (code === 429 || status === 'RESOURCE_EXHAUSTED') return 'quota';
+    if (code === 404 || status === 'NOT_FOUND') return 'missing';
+    if (reason === 'API_KEY_INVALID' || /API_KEY_INVALID/.test(message) || [400, 401, 403].includes(code)) return 'key';
+    return code >= 500 ? 'server' : 'other';
   },
   async call(contents) {
     const key = this.key();
     if (!key) throw new Error('API anahtarı yok. ⚙️ Ayarlar’dan Google AI Studio anahtarını ekle.');
-    if (!navigator.onLine) throw new Error('İnternet bağlantısı yok. Yapay zekâ özellikleri çevrimiçi çalışır.');
-    const errors = [];
+    if (!navigator.onLine) throw new Error(MSG.net);
+    const missing = [];
     for (const model of this.models()) {
       const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 90000);
+      let res, data;
       try {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
           method: 'POST', signal: ctrl.signal,
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
           body: JSON.stringify({ system_instruction: { parts: [{ text: SYSTEM }] }, contents })
         });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          const detail = data.error && data.error.message || res.statusText;
-          errors.push(`${model} → HTTP ${res.status}: ${this.explain(res.status, detail)} (${detail})`);
-          if (res.status === 401 || res.status === 403 || /api.?key/i.test(detail) && res.status === 400) break;
-          continue;
-        }
-        const cand = data.candidates && data.candidates[0];
-        const text = cand && cand.content && (cand.content.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
-        if (!text) { errors.push(`${model} → boş yanıt (${(cand && cand.finishReason) || (data.promptFeedback && data.promptFeedback.blockReason) || 'bilinmeyen neden'})`); continue; }
-        return { text, model };
+        data = await res.json().catch(() => ({}));
       } catch (e) {
-        errors.push(`${model} → ${e.name === 'AbortError' ? 'zaman aşımı (90 sn)' : 'ağ hatası: ' + e.message}`);
+        throw new Error(e.name === 'AbortError' ? 'Yanıt 90 saniyede gelmedi (zaman aşımı). Tekrar deneyin.' : MSG.net);
       } finally { clearTimeout(timer); }
+      if (!res.ok) {
+        const err = data.error || {}, detail = err.message || res.statusText;
+        const reason = (err.details || []).map(d => d.reason).find(Boolean);
+        const kind = this.kind(res.status, err.status, detail, reason);
+        const line = `${model} → HTTP ${res.status}${err.status ? ' ' + err.status : ''}: ${detail}`;
+        if (kind === 'missing') { missing.push(line); continue; } // yalnızca model yoksa yedeğe geç
+        throw new Error(`${MSG[kind] || 'İstek başarısız.'}\n\nAyrıntı: ${line}`);
+      }
+      const cand = data.candidates && data.candidates[0];
+      const text = cand && cand.content && (cand.content.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
+      if (!text) throw new Error(`Yapay zekâ boş yanıt döndürdü (${(cand && cand.finishReason) || (data.promptFeedback && data.promptFeedback.blockReason) || 'neden belirtilmedi'}).`);
+      return { text, model, complete: !cand.finishReason || cand.finishReason === 'STOP' };
     }
-    throw new Error(errors.join('\n'));
+    throw new Error(`${MSG.missing}\n\nAyrıntı: ${missing.join('\n')}`);
   }
 };
+
+/* ---- Yerel yanıt hafızası (kota koruma) ---- */
+const STOP = new Set('bir bu şu o ve ile de da ki mi mı mu mü misin mısın nasıl ne nedir neden acaba lütfen bana ben için olan olarak ederim ederiz edilir etmek etmeli yapılır yaparım yapabilirim yapmalıyım anlarım anlaşılır anlayabilirim hakkında bilgi ver söyle anlat'.split(' '));
+const Cache = {
+  MAX: 150,
+  all: () => Store.get('cache', []),
+  norm(q) {
+    return String(q).toLocaleLowerCase('tr').replace(/µ|μ/g, 'u').replace(/(\d),(\d)/g, '$1.$2')
+      .replace(/[?!;:"'’“”()\[\]]+|[.,](?!\d)/g, ' ').replace(/\s+/g, ' ').trim();
+  },
+  /* Anlamlı kelimeler: sayı/birim ayrılır, Türkçe ekler kabaca kırpılır, sıra önemsiz */
+  tokens(q) {
+    return [...new Set(this.norm(q).replace(/(\d)(\p{L})/gu, '$1 $2').split(' ')
+      .filter(w => w && !STOP.has(w))
+      .map(w => /^(ölç|test|kontrol)/.test(w) ? 'test' : /\d/.test(w) ? w : w.slice(0, 5)))].sort();
+  },
+  hash(s) {
+    let a = 0xdeadbeef, b = 0x41c6ce57;
+    for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+    return (b >>> 0).toString(36) + (a >>> 0).toString(36);
+  },
+  find(scope, q) {
+    const n = this.norm(q), sig = this.tokens(q).join(' '), list = this.all().filter(x => x.s === scope);
+    return list.find(x => x.k === n) || (sig && list.find(x => this.tokens(x.q).join(' ') === sig)) || null;
+  },
+  put(scope, q, a) {
+    const k = this.norm(q), sig = this.tokens(q).join(' ');
+    let list = this.all().filter(x => !(x.s === scope && (x.k === k || this.tokens(x.q).join(' ') === sig)));
+    list.unshift({ s: scope, k, q: String(q), a, t: Date.now() });
+    list = list.slice(0, this.MAX);
+    while (list.length) { if (Store.set('cache', list)) return true; list = list.slice(0, Math.floor(list.length / 2)); } // depolama doluysa eskileri at
+    return false;
+  }
+};
+
+/* Önce hafıza, yoksa API. force = "Yeniden AI'a Sor" */
+async function askAI({ scope = '', q, contents, force = false }) {
+  const hit = !force && Cache.find(scope, q);
+  if (hit) return { text: hit.a, source: 'cache', savedQ: hit.q };
+  const r = await Gemini.call(contents);
+  const saved = r.complete && Cache.put(scope, q, r.text); // yarım kalan yanıt hafızaya alınmaz
+  return { text: r.text, source: 'api', saved };
+}
+
+function addBadge(el, info, redo) {
+  const d = document.createElement('div');
+  d.className = 'badge-row';
+  const label = info.source === 'cache' ? 'Hafızadan (Kota harcanmadı)' : info.source === 'guide' ? 'Yerleşik rehber (Kota harcanmadı)'
+    : info.saved ? 'AI Yanıtı (Hafızaya kaydedildi)' : 'AI Yanıtı (hafızaya kaydedilmedi)';
+  const s = document.createElement('span');
+  s.className = 'badge ' + info.source; s.textContent = label; d.appendChild(s);
+  if (redo && info.source !== 'api') {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn mini redo'; b.textContent = info.source === 'guide' ? 'AI’a Sor' : 'Yeniden AI’a Sor';
+    b.onclick = () => redo(b); d.appendChild(b);
+  }
+  if (info.savedQ) { d.title = 'Kayıtlı soru: ' + info.savedQ; const m = document.createElement('small'); m.className = 'muted'; m.textContent = 'Kayıtlı soru: ' + info.savedQ.slice(0, 80); d.appendChild(m); }
+  el.prepend(d);
+}
 
 /* Güvenli, küçük Markdown çevirici: önce her şey kaçışlanır */
 function md(src) {
@@ -106,11 +173,36 @@ const Mentor = {
     this.history.forEach((h, i) => {
       const el = addMsg(box, h.role, h.text);
       if (h.role === 'model') {
+        if (h.info) addBadge(el, h.info, btn => this.redo(i, btn));
         const b = document.createElement('button'); b.className = 'btn'; b.textContent = '💾 Arşivle';
         b.onclick = () => { if (Archive.add('chat', this.history[i - 1].text, h.text)) toast('Arşive eklendi'); };
         el.appendChild(b);
       }
     });
+  },
+  /* "bu, onu, peki..." gibi önceki konuşmaya bağlı sorular yalnızca aynı bağlamda hafızadan gelir */
+  scope(q, i) {
+    const prev = this.history[i - 1];
+    if (!prev) return '';
+    const words = Cache.norm(q).split(' ');
+    const linked = Cache.tokens(q).length < 3 || words.some(w => /^(bu|bunu|bunun|buna|bunda|bunlar|şu|şunu|şunun|o|onu|onun|ona|onda|onlar|peki|aynı|yukarıdaki|devam|ya)$/.test(w));
+    return linked ? 'ctx-' + Cache.hash(prev.text) : '';
+  },
+  request(q, i, force) {
+    const past = this.history.slice(Math.max(0, i - 12), i).map(h => ({ role: h.role, parts: [{ text: h.text }] }));
+    return askAI({ scope: this.scope(q, i), q, force, contents: [...past, { role: 'user', parts: [{ text: q }] }] });
+  },
+  async redo(i, b) {
+    if (this.isLoading) return;
+    this.isLoading = true; b.disabled = true; b.textContent = 'Soruluyor…';
+    $('#mentorForm button').disabled = true;
+    try {
+      const r = await this.request(this.history[i - 1].text, i - 1, true);
+      this.history[i] = { role: 'model', text: r.text, info: { source: r.source, saved: r.saved } };
+      Store.set('mentor', this.history); this.paint();
+    } catch (e) {
+      this.paint(); addMsg($('#mentorChat'), 'error', e.message);
+    } finally { this.isLoading = false; $('#mentorForm button').disabled = false; }
   },
   async send() {
     const input = $('#mentorAsk'), q = input.value.trim();
@@ -121,9 +213,8 @@ const Mentor = {
     addMsg(box, 'user', q);
     const wait = addMsg(box, 'model', 'Düşünüyorum…');
     try {
-      const past = this.history.slice(-12).map(h => ({ role: h.role, parts: [{ text: h.text }] }));
-      const { text } = await Gemini.call([...past, { role: 'user', parts: [{ text: q }] }]);
-      this.history.push({ role: 'user', text: q }, { role: 'model', text });
+      const r = await this.request(q, this.history.length, false);
+      this.history.push({ role: 'user', text: q }, { role: 'model', text: r.text, info: { source: r.source, saved: r.saved, savedQ: r.savedQ } });
       this.history = this.history.slice(-40);
       Store.set('mentor', this.history);
       input.value = '';
@@ -256,15 +347,26 @@ const Vision = {
     if (!q || this.isLoading) return;
     await this.run({ role: 'user', parts: [{ text: q }] }, q);
   },
-  async run(turn, question) {
+  async run(turn, question, force) {
     const box = $('#visionChat');
     this.lock(true);
-    if (question) addMsg(box, 'user', question);
+    if (question && !force) addMsg(box, 'user', question);
     const wait = addMsg(box, 'model', question ? 'Düşünüyorum…' : `${this.photos.length} fotoğraf inceleniyor…`);
     try {
-      const { text } = await Gemini.call([...this.history, turn]);
-      this.history.push(turn, { role: 'model', parts: [{ text }] });
-      wait.innerHTML = md(text);
+      // Hafıza anahtarı: fotoğraflar, mod ve o ana kadarki konuşma birebir aynı olmalı
+      const scope = 'foto-' + Cache.hash(JSON.stringify([this.mode, this.history, question ? null : turn]));
+      const q = question || (this.mode === 'part' ? 'Parça analizi' : 'Kart analizi') + ($('#visionNote').value.trim() ? ': ' + $('#visionNote').value.trim() : '');
+      const r = await askAI({ scope, q, force, contents: [...this.history, turn] });
+      $$('.redo', box).forEach(b => b.remove()); // yalnızca son yanıt yenilenebilir
+      if (force) { wait.previousElementSibling.remove(); }
+      const at = this.history.length;
+      this.history.push(turn, { role: 'model', parts: [{ text: r.text }] });
+      wait.innerHTML = md(r.text);
+      addBadge(wait, { source: r.source, saved: r.saved }, () => {
+        if (this.isLoading) return;
+        const removed = this.history.splice(at);
+        this.run(turn, question, true).then(() => { if (this.history.length === at) this.history.push(...removed); });
+      });
       $('#visionForm').hidden = false; $('#saveVision').hidden = false;
       $('#visionAsk').value = '';
     } catch (e) {
