@@ -17,49 +17,129 @@ const EXTRA = [
 ];
 
 /* ---- "Ne Ölçeceksin?" sihirbazı ---- */
-const T = (id, ikon, ad, mode, jacks, sample, modAd, modAciklama, enerji, nere, sonuc, uyari) => ({ id, ikon, ad, mode, jacks, sample, modAd, modAciklama, enerji, nere, sonuc, uyari });
+/* T(id, ikon, ad, mod, yuvalar, örnek, modAd, modAçıklama, enerji, nereye, sonuçlar, uyarı, kontak direnci / yaygın hata, ek) */
+const T = (id, ikon, ad, mode, jacks, sample, modAd, modAciklama, enerji, nere, sonuc, uyari, hata, ek = {}) => ({ id, ikon, ad, mode, jacks, sample, modAd, modAciklama, enerji, nere, sonuc, uyari, hata, ...ek });
 const POWER = { on: ['⚡ Enerjili', 'on'], off: ['🔌 Kesinlikle Enerjisiz', 'off'], dis: ['🪫 Önce Deşarj Et', 'dis'] };
+const ok = (v, a) => ['ok', v, a], bad = (v, a) => ['bad', v, a], warn = (v, a) => ['warn', v, a];
+const BIP = '))) Süreklilik / Bip', OHM = 'Ω Direnç', DIY = '->|- Diyot Testi', VDC = 'V⎓ DC Voltaj';
+const ZIL = 'Zil işareti. Bazı aletlerde diyot kademesiyle aynı yerdedir; SEL tuşuyla geçilir.';
+const CATS = [
+  ['guc', 'Güç & Enerji'], ['anahtar', 'Anahtarlar & Bağlantılar'], ['pasif', 'Pasif Elemanlar'], ['yari', 'Yarı İletkenler'], ['ozel', 'Endüstriyel & Özel']
+];
 const TOPICS = [
-  T('pil', '🔋', 'Pil / Adaptör / Güç Kaynağı', 'vdc', STD, '9.32 V', 'V⎓ DC Voltaj', 'Kadranı düz çizgili V işaretine getir. Rakamlı kademe varsa ölçeceğin gerilimden büyük olanı seç (9 V pil için 20).', ['on'],
-    'Siyahı eksiye (−), kırmızıyı artıya (+) değdir. Yuvarlak adaptör fişinde genellikle iç uç artı, dış kovan eksidir (etiketten doğrula). İki probu birbirine değdirme.',
-    [['ok', 'Etiket değerine yakın', '1,5 V pil ≈1,5 V · 9 V pil ≈9 V · 12 V adaptör ≈12 V (regülesiz adaptör boşta daha yüksek okuyabilir)'], ['bad', 'Belirgin düşük', '1,5 V pil 1,3 V altı, 9 V pil 7,5 V altı: zayıf'], ['bad', '0.00', 'Bitik, arızalı veya problar temas etmiyor'], ['warn', 'Eksi (−) işaretli', 'Arıza değil: problar ters']],
-    'Adaptörün yalnızca çıkış ucunu ölç. Çıkışında AC yazan adaptör için V~ kademesi gerekir.'),
-  T('priz', '⚠️', 'Ev Prizi / Şebeke Elektriği', 'vac', STD, '230 V', 'V~ AC Voltaj', 'Dalgalı çizgili V. Rakamlı kademe varsa 600 veya 750 V. Ω, bip, diyot veya akım kademesinde prize ASLA dokunma.', ['on'],
-    'Önce kadranı ve yuvaları kontrol et. Probları yalnızca yalıtımlı kısımdan, parmak korumalarının gerisinden tut ve iki deliğe sok. Metal uçlara dokunma, uçları birbirine değdirme.',
-    [['ok', '≈ 220–240', 'Şebeke gerilimi var'], ['warn', '≈ 0', 'Enerji yok, temas yok veya ölçü aleti arızalı. Güvenli olduğu anlamına GELMEZ.'], ['bad', 'Belirgin düşük / yüksek', '200 altı veya 250 üstü sürekli okunuyorsa elektrikçi çağır']],
-    'Ölümcül elektrik çarpması riski! Eğitimin yoksa ölçme, elektrikçi çağır. En az CAT III 600 V etiketli sağlam multimetre ve prob kullan; ıslak elle veya ıslak zeminde ölçme. Pano ve cihaz içi açma.'),
-  T('kablo', '〰️', 'Kablo / Sigorta / Kart Yolu (Kopuk mu?)', 'buzz', STD, '0.3 Ω', '))) Süreklilik / Bip', 'Zil veya ses dalgası işareti. Bazı aletlerde diyot kademesiyle aynı yerdedir; bir tuşla (SEL) geçilir.', ['off'],
-    'Önce iki probu birbirine değdirip bipi duy. Sonra bir probu kablonun/yolun bir ucuna, diğerini öbür ucuna değdir. Sigortayı yuvasından çıkar.',
-    [['ok', 'Bip, 0–2 Ω', 'Sağlam: bağlantı var'], ['bad', 'OL, ses yok', 'Kopuk'], ['warn', 'Bip kesilip geliyor', 'Temassızlık veya çatlak']],
-    'Enerji altında süreklilik ölçme.'),
-  T('direnc', '▭', 'Direnç', 'ohm', STD, '0.998 kΩ', 'Ω Direnç', 'Omega işareti. Rakamlı kademe varsa beklenen değerden büyük olanı seç.', ['off'],
-    'Direncin bir bacağını devreden ayır, probları iki bacağa değdir (yön fark etmez). İki ucu parmaklarınla birlikte tutma.',
-    [['ok', 'Renk koduna yakın', '1 kΩ %5 direnç: 950–1050 Ω'], ['bad', 'OL', 'Kopuk (yanmış). Kademe küçükse de OL görülür: büyüt'], ['bad', '0.00', 'Kısa devre (0 Ω jumper direnç ise normaldir)']],
-    'Devrede ölçersen paralel parçalar değeri düşük gösterebilir.'),
-  T('diyot', '->|-', 'Diyot / LED', 'diode', STD, '0.572 V', '->|- Diyot Testi', 'Ok ve çizgi işareti.', ['off'],
-    'Kırmızıyı anoda, siyahı katoda (diyotta şeritli uç, LED’de kısa bacak) değdir. Sonra probları ters çevirip tekrar ölç.',
-    [['ok', '0.5–0.7 ve ters yönde OL', 'Sağlam silisyum diyot (Schottky ≈0,2–0,4)'], ['ok', '1.6–3.0, hafif ışık', 'Sağlam LED (mavi/beyazda alet yetmeyip OL gösterebilir)'], ['bad', 'İki yönde 0.00 / Bip', 'Kısa devre'], ['bad', 'İki yönde OL', 'Kopuk']],
-    'Doğru sonuç için bir bacağı devreden ayır.'),
-  T('kond', '┤├', 'Kondansatör', 'cap', STD, '468.0 µF', 'µF / nF Kapasite', 'Kondansatör işareti. Aletinde bu kademe yoksa kapasite ölçemezsin.', ['off', 'dis'],
-    'Deşarj et, bir bacağını devreden ayır. Kutupluysa kırmızı artıya, siyah eksiye (gövdede şerit). Değer oturana kadar bekle.',
-    [['ok', 'Etikete yakın', 'Elektrolitikte genellikle ±%20 normal'], ['bad', 'Çok düşük', 'Yaşlanmış veya bozuk'], ['bad', 'OL / Err', 'Kısa devre, aşırı büyük değer veya aralık dışı: bip testiyle ayır'], ['bad', 'Şişmiş / akmış gövde', 'Ölçmeden değiştir']],
-    'Büyük ve yüksek gerilimli kondansatörler güç kesildikten sonra da çarpar. Bacakları tornavidayla kısa devre ETME; dirençle boşalt.'),
-  T('trans', '🔀', 'Transistör / MOSFET', 'diode', STD, '0.682 V', '->|- Diyot Testi', 'Transistör de iç diyotlarından test edilir.', ['off', 'dis'],
-    'Parçayı sök, bacak sırasını veri sayfasından bul. NPN: kırmızı Baz’da, siyah sırayla Emitör ve Kolektör’de (PNP’de siyah Baz’da). N-MOSFET: önce G–S’yi birleştir, sonra kırmızı Source’ta, siyah Drain’de.',
-    [['ok', 'BJT: B–E ve B–C 0.5–0.8', 'Ters yönde ve C–E arasında OL olmalı'], ['ok', 'N-MOSFET: S→D 0.4–0.7', 'D→S yönünde OL olmalı'], ['bad', '0.00 / Bip', 'C–E veya D–S kısa: delinmiş'], ['bad', 'Beklenen yerde OL', 'Kopuk veya bacak sırası yanlış']],
-    'MOSFET statik elektriğe duyarlıdır.'),
-  T('bobin', '⚙️', 'Motor / Röle Bobini', 'ohm', STD, '160 Ω', 'Ω Direnç', 'Sargının direncini ölçersin. En küçük uygun kademeyi seç.', ['off'],
-    'Bobinin en az bir ucunu devreden ayır (paralel koruma diyodu yanıltmasın). Probları iki bobin ucuna değdir. Önce probları birbirine değdirip aletin kendi direncini not et.',
-    [['ok', 'Makul bir Ω değeri', '12 V röle bobini çoğunlukla yüz ile birkaç yüz Ω; küçük DC motor birkaç ile onlarca Ω (veri sayfasına bak)'], ['bad', 'OL', 'Sargı kopuk (motorda mili biraz çevirip tekrar ölç)'], ['warn', '≈ 0', 'Büyük motorda normal olabilir; rölede kısa devre şüphesi']],
-    'Şebeke motorunu prize bağlıyken asla ölçme.'),
-  T('kisa', '🔎', 'Kartta Kısa Devre Arama', 'buzz', STD, 'OL', '))) Süreklilik / Bip', 'Zil işareti.', ['off', 'dis'],
-    'Siyahı şaseye/GND’ye sabitle, kırmızıyı besleme (+) hattına ve şüpheli noktalara sırayla değdir.',
-    [['ok', 'OL veya kısa bip sonra OL', 'Kısa yok (kondansatör doluyor)'], ['bad', 'Sürekli bip / ≈0', 'Kısa devre: parçaları tek tek ayırarak bul'], ['warn', 'Onlarca Ω', 'Bobin, motor veya güç entegresi olabilir; sağlam kartla karşılaştır']],
-    'Güç kesik ve kondansatörler boş olmalı.'),
-  T('akim', 'A', 'Devrenin Çektiği Akım (Amper)', 'adc', ['COM', '10A'], '0.15 A', 'A⎓ DC Akım', 'Düz çizgili A. Küçük mA ölçümü için VΩmA yuvasına ancak akımın yuva sınırının altında olduğundan eminsen geç.', ['off', 'on'],
-    'Güç kapalıyken artı hattını bir yerden AÇ. Kırmızıyı kaynak tarafına, siyahı devre tarafına bağla (araya SERİ). Sonra güç ver, oku, gücü kes.',
-    [['ok', 'Beklenen akım civarı', 'Devre normal'], ['bad', 'Beklenenden çok yüksek', 'Kısa veya arızalı parça: hemen gücü kes'], ['bad', '0.00', 'Devre açık veya aletin sigortası atmış'], ['warn', 'Eksi (−) işaretli', 'Problar ters, arıza değil']],
-    'Akım kademesinde probları pile veya adaptöre paralel değdirme: kısa devre olur. Bu rehber yalnızca düşük gerilimli DC devreler içindir; prizde akım ölçme. Ölçüm bitince kırmızı kabloyu VΩmA’ya geri tak.')
+  /* ---- Güç & Enerji ---- */
+  T('pil', '🔋', 'DC Pil / Adaptör / Güç Kaynağı', 'vdc', STD, '9.32 V', VDC, 'Düz çizgili V. Rakamlı kademe varsa beklenen gerilimden büyük olanı seç.', ['on'],
+    'Siyahı eksiye (−), kırmızıyı artıya (+) değdir. Fişli adaptörde genellikle iç uç artıdır; etiketten doğrula.',
+    [ok('Etiket değerine yakın', '1,5 V pil ≈1,5 V · 9 V pil ≈9 V · 12 V adaptör ≈12 V'), bad('Belirgin düşük', '1,5 V pil 1,3 V altı, 9 V pil 7,5 V altı zayıf'), bad('0.00', 'Bitik, arızalı veya temas yok'), warn('Eksi (−) işaretli', 'Problar ters')],
+    'Adaptörün şebeke tarafını açma. AC çıkışlı adaptör V~ ister.', 'Yaygın hata: yalnızca boşta ölçmek. Zayıf kaynak yük altında çöker; cihaz çalışırken de ölç.', { cat: 'guc' }),
+  T('priz', '⚠️', 'Ev Prizi / Şebeke (AC)', 'vac', STD, '230 V', 'V~ AC Voltaj', 'Dalgalı çizgili V; rakamlı kademe varsa 600 veya 750 V.', ['on'],
+    'Probları parmak korumalarının gerisinden tut ve iki deliğe sok. Metal uçlara dokunma, uçları birbirine değdirme.',
+    [ok('≈ 220–240', 'Şebeke gerilimi var'), warn('≈ 0', 'Enerji yok, temas yok veya alet arızalı. Güvenli olduğu anlamına GELMEZ.'), bad('Sürekli 200 altı / 250 üstü', 'Elektrikçi çağır')],
+    'Ölümcül elektrik çarpması riski! Eğitimin yoksa ölçme, elektrikçi çağır. En az CAT III 600 V etiketli multimetre ve prob kullan; ıslak elle ölçme. Pano ve cihaz içi açma.', 'Yaygın hata: kadran Ω veya bip kademesinde ya da kırmızı kablo 10A yuvasındayken prize dokunmak. Ölçmeden önce ikisini de kontrol et.', { cat: 'guc', danger: true }),
+  T('trafo', '🧲', 'Doğrusal Trafo (Primer / Sekonder)', 'ohm', STD, '48.0 Ω', OHM, 'Önce enerjisiz sargı testi yap.', ['off', 'dis'],
+    'Trafonun fişini çek, uçlarını devreden ayır. Önce primer iki ucunu, sonra sekonder iki ucunu, son olarak primer–sekonder ve sargı–gövde arasını ölç.',
+    [ok('Primer: onlarca–binlerce Ω', 'Küçük trafoda yüksek, güçlü trafoda düşüktür'), ok('Sekonder: 0,1 – birkaç Ω', 'Primerden belirgin düşüktür'), ok('Primer–sekonder ve gövde: OL', 'Yalıtım sağlam görünüyor'), bad('Primer OL', 'Sargı veya içindeki termik sigorta kopuk'), bad('Sargılar arası Ω değeri', 'Yalıtım delinmiş: kullanma')],
+    'Primer 230 V taşır. Enerjili sekonder ölçümü (V~) yalnızca primer bağlantıları tamamen yalıtılmışsa ve yetkin kişi tarafından yapılır. Multimetre yalıtım dayanımını kanıtlamaz.', 'Yaygın hata: boşta ölçülen sekonder geriliminin etiketten %5–20 yüksek çıkmasını arıza sanmak.', { cat: 'guc', danger: true, ek: [['Sargı direnci', 'ohm', '48.0 Ω'], ['Sekonder gerilimi (V~)', 'vac', '13.4 V']] }),
+  T('akim', 'A', 'Devrenin Çektiği Akım (DC Amper)', 'adc', ['COM', '10A'], '0.15 A', 'A⎓ DC Akım', 'Düz çizgili A. mA yuvasına yalnızca akımın sınırın altında olduğundan eminsen geç.', ['off', 'on'],
+    'Güç kapalıyken artı hattını AÇ. Kırmızıyı kaynak tarafına, siyahı devre tarafına bağla (araya SERİ). Sonra güç ver, oku, gücü kes.',
+    [ok('Beklenen akım civarı', 'Devre normal'), bad('Çok yüksek', 'Kısa veya arızalı parça: gücü hemen kes'), bad('0.00', 'Devre açık veya aletin sigortası atmış'), warn('Eksi (−) işaretli', 'Problar ters')],
+    'Probları kaynağa paralel değdirme: kısa devre olur. Yalnızca düşük gerilimli DC için. Ölçüm bitince kırmızı kabloyu VΩmA’ya geri tak.', 'Yaygın hata: kırmızı kabloyu 10A yuvasında unutup sonra gerilim ölçmek.', { cat: 'guc' }),
+  /* ---- Anahtarlar & Bağlantılar ---- */
+  T('switch', '🎚️', 'Switch / Buton / SPST–SPDT', 'buzz', STD, '0.2 Ω', BIP, ZIL, ['off'],
+    'SPST: iki uca değdir, aç-kapat. SPDT: siyahı ortak (COM) uçta tut, kırmızıyı sırayla diğer iki uca değdir. Buton: basılı ve bırakılmış halde ölç.',
+    [ok('Kapalı konumda bip, açıkta OL', 'Sağlam'), bad('Her konumda bip', 'Kontak yapışmış veya devrede paralel yol var'), bad('Her konumda OL', 'Kontak veya mekanizma bozuk'), warn('Bip titriyor', 'Oksitli veya aşınmış kontak')],
+    'Anahtarı şebekeden tamamen ayır.', 'Ω kademesinde 0,5 Ω altı iyi (prob direncini çıkar). 1–2 Ω üstü oksitlenme işaretidir.', { cat: 'anahtar', ek: [['Bip testi', 'buzz', '0.2 Ω'], ['Kontak direnci (Ω)', 'ohm', '0.3 Ω']] }),
+  T('limit', '🔘', 'Limit Switch / Mikro Switch (COM-NO-NC)', 'buzz', STD, '0.2 Ω', BIP, ZIL, ['off'],
+    'Siyahı COM’a sabitle. Serbestken: NC bip, NO OL. Kola basılıyken: NC OL, NO bip. Ardından 10 kez bas-çek yap; her seferinde aynı sonucu vermeli.',
+    [ok('10 denemede de tutarlı geçiş', 'Sağlam'), bad('NC serbestken OL', 'NC kontağı kopuk veya oksitli'), bad('Basınca NO OL', 'NO kontağı veya iç yay bozuk'), bad('NO ve NC aynı anda bip', 'Kontak yapışmış'), warn('Bazen geçiyor bazen geçmiyor', 'Aşınmış: değiştir')],
+    'Makinede ölçmeden önce enerjiyi kes ve en az bir kablo ucunu ayır; hareketli parçalara dikkat.', 'COM–NC ve basılıyken COM–NO için 0,5 Ω altı iyi. 10 denemede değer oynuyorsa değiştir. Yaygın hata: yalnızca bir kez basıp sağlam demek.', { cat: 'anahtar', ek: [['10× bas-çek (bip)', 'buzz', '0.2 Ω'], ['Kontak direnci (Ω)', 'ohm', '0.3 Ω']] }),
+  T('kablo', '〰️', 'Kablo / Konnektör / PCB Yolu', 'buzz', STD, '0.3 Ω', BIP, ZIL, ['off'],
+    'Probları birbirine değdirip bipi doğrula. Sonra bir probu yolun bir ucuna, diğerini öbür ucuna değdir. Komşu pinlerle kısa olup olmadığını da dene.',
+    [ok('Bip, 0–2 Ω', 'Bağlantı var'), bad('OL', 'Kopuk'), bad('Komşu tellerle bip', 'Teller arası kısa'), warn('Kabloyu oynatınca kesiliyor', 'Temassızlık')],
+    'Enerji altında süreklilik ölçme.', 'Uzun ve ince kabloda birkaç Ω normal olabilir. Yaygın hata: lehim maskesinin üstünden ölçmek.', { cat: 'anahtar' }),
+  T('sigorta', '🧯', 'Sigorta (Cam / SMD / PTC)', 'buzz', STD, '0.1 Ω', BIP, ZIL, ['off', 'dis'],
+    'Sigortayı yuvasından çıkar (SMD devrede ölçülebilir), iki ucuna değdir.',
+    [ok('Bip, ≈0 Ω', 'Cam / SMD sigorta sağlam'), ok('PTC soğukken düşük Ω', 'Modele göre yaklaşık 0,05 – birkaç Ω'), bad('OL', 'Sigorta atmış'), warn('PTC yüksek Ω', 'Açmış durumda: soğumasını bekle, tekrar ölç')],
+    'Atan sigortayı daha yüksek akımlısıyla veya telle değiştirme.', 'Yaygın hata: sigorta değiştirip atma nedenini (kısa devre, aşırı yük) aramamak.', { cat: 'anahtar' }),
+  /* ---- Pasif ---- */
+  T('direnc', '▭', 'Direnç (Sabit / SMD)', 'ohm', STD, '0.998 kΩ', OHM, 'Rakamlı kademe varsa beklenen değerden büyük olanı seç.', ['off', 'dis'],
+    'Bir bacağı devreden ayır, iki ucuna değdir. SMD kodu: 103 = 10 kΩ, 4R7 = 4,7 Ω.',
+    [ok('Kodla uyumlu', '1 kΩ %5: 950–1050 Ω'), bad('OL', 'Kopuk (kademe küçükse büyüt)'), bad('0.00', 'Kısa devre (0 Ω köprü direncinde normal)'), warn('Değerden yüksek', 'Isınmayla kaymış olabilir')],
+    'Enerjili devrede direnç ölçme.', 'Yaygın hata: iki ucu parmakla tutmak veya devrede ölçüp paralel yolları hesaba katmamak.', { cat: 'pasif' }),
+  T('pot', '🎛️', 'Potansiyometre / Trimpot', 'ohm', STD, '4.98 kΩ', OHM, 'Nominal değerden büyük kademe.', ['off'],
+    'Önce iki dış bacağı ölç. Sonra orta bacak ile bir dış bacak arasını ölçerken mili yavaşça baştan sona çevir.',
+    [ok('Dışlar arası nominal', '10 kΩ potta ≈8–12 kΩ'), ok('Orta uç düzgün değişir', '0’dan nominale kesintisiz'), bad('Dönerken OL / sıçrama', 'Aşınmış iz: cızırtı yapar'), bad('Dışlar arası OL', 'İz kopuk')],
+    'En az orta ucu devreden ayır.', 'Yaygın hata: analog aletsiz hızlı çevirmek; dijital ekran sıçramayı kaçırır, yavaş çevir.', { cat: 'pasif' }),
+  T('kond', '┤├', 'Kondansatör (Elektrolitik / Seramik)', 'cap', STD, '468.0 µF', 'µF / nF Kapasite', 'Kondansatör işareti.', ['off', 'dis'],
+    'Deşarj et, bir bacağı ayır. Elektrolitikte kırmızı artıya, siyah eksiye (şeritli taraf). Değer oturana kadar bekle.',
+    [ok('Etikete yakın', 'Elektrolitikte genellikle ±%20'), bad('Çok düşük', 'Yaşlanmış veya bozuk'), bad('OL / Err', 'Kısa veya aralık dışı: bip testiyle ayır'), bad('Şişmiş / akmış', 'Ölçmeden değiştir')],
+    'Yüksek gerilimli kondansatörler güç kesildikten sonra da çarpar. Tornavidayla kısa devre ETME; dirençle boşalt.', 'Yaygın hata: kapasite doğruysa sağlam sanmak. Yüksek ESR multimetreyle görülmez, ESR metre gerekir.', { cat: 'pasif' }),
+  T('induktor', '➿', 'Bobin / İndüktör', 'ohm', STD, '0.8 Ω', OHM, 'En düşük Ω kademesi.', ['off', 'dis'],
+    'Bir ucu devreden ayır, iki ucuna değdir.',
+    [ok('Düşük ama sıfırdan büyük', 'Genellikle 1 Ω altı – onlarca Ω'), bad('OL', 'Sargı kopuk'), warn('Yanık koku / renk değişimi', 'Sarımlar arası kısa olabilir')],
+    'Anahtarlamalı kaynaklarda önce kondansatörleri boşalt.', 'Yaygın hata: Ω sağlamsa bobin sağlam demek. Sarımlar arası kısa için LCR metre gerekir.', { cat: 'pasif' }),
+  /* ---- Yarı iletkenler ---- */
+  T('diyot', '->|-', 'Standart / Schottky Diyot', 'diode', STD, '0.572 V', DIY, 'Ok ve çizgi işareti.', ['off', 'dis'],
+    'Kırmızı anoda, siyah katoda (şeritli uç). Sonra probları ters çevir.',
+    [ok('0.5–0.8 ve tersi OL', 'Silisyum diyot'), ok('0.15–0.45 ve tersi OL', 'Schottky (küçük ters kaçak görülebilir)'), bad('İki yönde 0.00 / bip', 'Kısa devre'), bad('İki yönde OL', 'Kopuk')],
+    'Bir bacağı devreden ayır.', 'Yaygın hata: yalnızca tek yönü ölçmek.', { cat: 'yari' }),
+  T('kopru', '♢', 'Köprü Diyot (4 Bacak)', 'diode', STD, '0.540 V', DIY, 'Dört iç diyot tek tek ölçülür.', ['off', 'dis'],
+    '1) Kırmızı −, siyah sırayla iki ~ ucunda. 2) Siyah +, kırmızı sırayla iki ~ ucunda. Her birini ters yönde de dene.',
+    [ok('Dört ölçümde 0.4–0.7', 'Ters yönlerde OL'), ok('Kırmızı −, siyah +: ≈0.9–1.4', 'İki diyot seri'), ok('~ ile ~ arası OL', 'İki yönde de'), bad('0.00 / bip', 'İç diyot kısa: sigorta attırır'), bad('Beklenen yönde OL', 'İç diyot kopuk')],
+    'Giriş kondansatörünü mutlaka deşarj et.', 'Yaygın hata: büyük kondansatör bağlıyken ölçüp kısa sanmak.', { cat: 'yari' }),
+  T('led', '💡', 'LED', 'diode', STD, '1.82 V', DIY, 'Diyot kademesi LED’i hafifçe yakar.', ['off'],
+    'Kırmızı anoda (uzun bacak), siyah katoda (kısa bacak, düz kenar).',
+    [ok('1.6–3.0 ve hafif ışık', 'Sağlam'), warn('OL (mavi / beyaz)', 'Alet gerilimi yetmiyor olabilir: 3 V pil + 330 Ω ile dene'), bad('0.00 / bip', 'Kısa devre'), bad('İki yönde OL, ışık yok', 'Kopuk')],
+    'LED’i dirençsiz pile bağlama.', 'Yaygın hata: seri bağlı LED dizisini tek diyot gibi ölçmek; dizi gerilimi aletin sınırını aşar.', { cat: 'yari' }),
+  T('zener', '⚡', 'Zener Diyot', 'diode', STD, '0.715 V', DIY, 'Diyot testi yalnızca sağlamlığı gösterir; Vz için enerjili V⎓ ölçümü gerekir.', ['off', 'on'],
+    'Enerjisiz: normal diyot gibi iki yönde ölç. Vz için: artıdan 1 kΩ dirençle katoda, anot GND’ye; kaynak Vz’den en az 3 V yüksek olsun ve uçlarında V⎓ ölç.',
+    [ok('İleri 0.6–0.8', 'Ters yönde OL (çok düşük Vz’de değer görülebilir)'), ok('Enerjili ölçüm ≈ Vz', 'Örn. 5,1 V'), bad('0.00 iki yönde', 'Kısa devre'), bad('Kaynak gerilimine yakın', 'Zener kopuk')],
+    'Seri dirençsiz enerji verme.', 'Yaygın hata: diyot testinde Vz okumayı beklemek.', { cat: 'yari', ek: [['Diyot testi', 'diode', '0.715 V'], ['Vz ölçümü (V⎓)', 'vdc', '5.08 V']] }),
+  T('trans', '🔀', 'BJT Transistör (NPN / PNP)', 'diode', STD, '0.682 V', DIY, 'İki eklem diyot gibi ölçülür.', ['off', 'dis'],
+    'Parçayı sök. NPN: kırmızı Baz’da, siyah sırayla E ve C. PNP: siyah Baz’da, kırmızı sırayla E ve C. Sonra ters yönleri ve C–E arasını ölç.',
+    [ok('B–E ve B–C 0.5–0.8', 'Ters yönde OL'), ok('C–E iki yönde OL', 'Dahili diyot/direnç varsa farklı olabilir'), bad('C–E 0.00 / bip', 'Delinmiş'), bad('Eklemde iki yönde OL', 'Kopuk')],
+    'Bacak sırasını veri sayfasından doğrula.', 'Yaygın hata: bütün transistörleri E-B-C sanmak.', { cat: 'yari' }),
+  T('mosfet', '🔲', 'MOSFET (N / P-Kanal)', 'diode', STD, '0.512 V', DIY, 'Önce gövde diyodu ölçülür.', ['off', 'dis'],
+    'Sök ve G–S’yi birleştirip gate’i deşarj et. N-kanal: kırmızı S, siyah D. P-kanal: kırmızı D, siyah S. Sonra D–S’nin ters yönünü ve G’yi diğer uçlara karşı ölç.',
+    [ok('Gövde diyodu 0.4–0.7', 'Tek yönde'), ok('Ters yön ve gate: OL', 'Sağlam görünüyor'), bad('D–S iki yönde 0.00 / bip', 'Delinmiş'), bad('G ile S veya D arasında Ω', 'Gate oksidi bozuk')],
+    'Statik elektriğe duyarlıdır.', 'Yaygın hata: gate boşaltılmadan ölçmek; yüklü gate MOSFET’i açık bırakır ve kısa gibi görünür.', { cat: 'yari' }),
+  T('darlington', '⏩', 'Darlington Transistör (TIP120 sınıfı)', 'diode', STD, '1.28 V', DIY, 'İki transistör seri olduğundan B–E gerilimi yüksektir.', ['off', 'dis'],
+    'NPN: kırmızı B, siyah C sonra E. PNP’de problar ters. C–E arasını iki yönde ölç.',
+    [ok('B–C 0.5–0.7', 'Tek eklem'), ok('B–E ≈0.9–1.4', 'İç dirençler değeri etkileyebilir'), ok('E→C yönünde 0.4–0.7', 'NPN’de dahili koruma diyodu'), bad('C–E iki yönde 0.00', 'Delinmiş'), bad('B eklemlerinde OL', 'Kopuk')],
+    'Veri sayfasındaki iç şemaya bak.', 'Yaygın hata: yüksek B–E değerini veya iç diyodu arıza sanmak.', { cat: 'yari' }),
+  T('triyak', '🔁', 'Triyak / SCR (Tristör)', 'ohm', STD, '85 Ω', OHM, 'Gate yolu Ω veya diyot kademesiyle kontrol edilir.', ['off', 'dis'],
+    'Devreden sök. Triyak: MT1–MT2 iki yön, G–MT1 iki yön. SCR: A–K iki yön, G–K.',
+    [ok('Ana uçlar arası OL', 'Tetiksiz durumda'), ok('Triyak G–MT1: onlarca–yüzlerce Ω', 'İki yönde benzer'), ok('SCR G–K: diyot veya düşük Ω', 'Modele göre değişir'), bad('Ana uçlar arası 0 Ω', 'Delinmiş: yük hep çalışır'), bad('Gate yolu OL', 'Kopuk')],
+    'Bu parçalar çoğunlukla şebekede kullanılır: fişi çek, kondansatörleri boşalt.', 'Yaygın hata: multimetre testini kesin saymak. Tetikleme akımı yetmeyebilir; yük altında davranış ayrıca doğrulanır.', { cat: 'yari' }),
+  /* ---- Endüstriyel & Özel ---- */
+  T('role', '🧰', 'Röle (Bobin + NO/NC Kontak)', 'ohm', STD, '160 Ω', OHM, 'Önce bobin direnci, sonra bip kademesiyle kontaklar.', ['off', 'on'],
+    'Röleyi sök. Bobin uçlarını Ω ile ölç. Enerjisizken COM–NC bip, COM–NO OL. Sonra bobine ayrı kaynaktan anma gerilimini ver ve tekrar ölç.',
+    [ok('12 V bobin çoğunlukla yüzlerce Ω', 'Veri sayfasındaki değere yakın'), ok('Enerjilenince NO bip, NC OL', 'Tık sesi duyulur'), bad('Bobin OL', 'Sargı kopuk'), bad('Bobinsiz NO bip', 'Kontak yapışmış'), warn('Tık var, NO geçmiyor', 'Kontak yanmış')],
+    'Kontak tarafında şebeke bağlantısı varken ölçme. Dahili diyotlu rölede bobin kutbuna uy.', 'Boşta 0,5 Ω altı beklenir; yük altında gerilim düşümü daha güvenilirdir. Yaygın hata: yalnızca tık sesine güvenmek.', { cat: 'ozel', ek: [['Bobin direnci', 'ohm', '160 Ω'], ['NO/NC kontak', 'buzz', '0.2 Ω']] }),
+  T('opto', '🔦', 'Optokuplör (PC817)', 'diode', STD, '1.08 V', DIY, 'Giriş tarafı bir LED’dir.', ['off', 'on'],
+    'Pin 1 anot, 2 katot: kırmızı 1, siyah 2. Çıkış için: pin 1–2’ye 5 V + 1 kΩ ver, kırmızıyı 4’e (kolektör), siyahı 3’e koy.',
+    [ok('Giriş ≈0.9–1.3, ters OL', 'LED sağlam'), ok('Sürülünce 4–3 iletir, sürülmeyince OL', 'Transistör sağlam'), ok('Giriş–çıkış arası OL', 'Yalıtım'), bad('4–3 sürülmeden 0.00', 'Çıkış delinmiş'), bad('Giriş iki yönde OL', 'LED kopuk')],
+    'Enerjili test için devreden sök.', 'Yaygın hata: giriş LED’i sağlam diye optokuplörü sağlam saymak; çıkışı da sürerek dene.', { cat: 'ozel' }),
+  T('regulator', '📉', 'Voltaj Regülatörü (78xx / LM317)', 'vdc', STD, '5.01 V', VDC, '20 V veya üstü kademe.', ['on'],
+    'Siyah GND’de. Kırmızıyla önce IN, sonra OUT. LM317’de OUT–ADJ arasını da ölç.',
+    [ok('78xx: OUT anma ±%5', '7805 için ≈4,8–5,2 V'), ok('LM317: OUT–ADJ ≈1,25 V', 'Her ayarda sabit'), bad('IN var, OUT 0', 'Regülatör bozuk veya çıkışta kısa'), bad('OUT = IN', 'Delinmiş veya GND/ADJ kopuk')],
+    'Bitişik bacakları prob ucuyla kısa devre etme. 79xx’in bacak sırası farklıdır.', 'Yaygın hata: giriş gerilimini (çıkıştan en az 2–3 V fazla) kontrol etmeden regülatörü suçlamak.', { cat: 'ozel' }),
+  T('ntc', '🌡️', 'NTC / PTC Termistör ve LDR', 'ohm', STD, '10.2 kΩ', OHM, 'Nominal değerden büyük kademe.', ['off'],
+    'Bir ucu ayır, iki ucuna değdir. Termistörü parmakla ısıt; LDR’yi elinle kapatıp aç.',
+    [ok('NTC ısınınca direnç düşer', '10 kΩ NTC 25 °C’de ≈10 kΩ'), ok('PTC ısınınca direnç artar', 'Eşik sıcaklığında hızla'), ok('LDR karanlıkta yükselir', 'Aydınlıkta birkaç kΩ, karanlıkta yüzlerce kΩ üstü'), bad('OL / 0.00', 'Kopuk veya kısa'), bad('Hiç değişmiyor', 'Bozuk')],
+    'Isıtmak için alev veya havya kullanma.', 'Yaygın hata: parmakla tutup ölçerek soğuk değeri okuduğunu sanmak.', { cat: 'ozel' }),
+  T('kristal', '💠', 'Kristal Osilatör', 'ohm', STD, 'OL', OHM, 'Multimetre yalnızca kısa/kaçak bulur; salınımı DOĞRULAYAMAZ.', ['off', 'dis'],
+    'Kristalin bir bacağını ayırıp iki bacak arasını ve bacak–metal gövde arasını en yüksek Ω kademesinde ölç.',
+    [ok('OL', 'Kısa veya kaçak yok (çalıştığı anlamına gelmez)'), bad('Ölçülebilir direnç', 'Kaçak veya kısa: değiştir'), warn('Devre yine çalışmıyor', 'Osiloskop / frekans sayıcı veya bilinen sağlam kristal gerekir')],
+    'Düşürülen kristal içten kırılabilir.', 'Yaygın hata: OL gördü diye sağlam demek. 4 bacaklı osilatör modülü ise enerjiliyken frekans ölçümü ister.', { cat: 'ozel' }),
+  T('kisa', '🔎', 'Kartta Kısa Devre Arama', 'buzz', STD, '0.4 Ω', BIP, ZIL, ['off', 'dis'],
+    '1) Siyah GND’de, kırmızıyla besleme hatlarını dene. 2) Kısa bulunduysa: akım sınırlı ayarlı kaynağı o hatta DOĞRU kutupla bağla; 0,5–1 V ve 0,1 A ile başla, gerekirse akımı yavaş artır (en fazla ≈1 A). 3) Isınan parçayı termal kamera, izopropil alkol veya dikkatli dokunuşla bul.',
+    [ok('OL veya kısa bip sonra OL', 'Kısa yok'), bad('Sürekli bip / ≈0 Ω', 'Kısa var'), bad('Enjeksiyonda ilk ısınan parça', 'Baş şüpheli'), warn('Onlarca Ω', 'İşlemci veya bobinli hat olabilir: sağlam kartla karşılaştır')],
+    'Enjeksiyon yalnızca düşük gerilimli hatlarda yapılır; kart fişten çekili olmalı. Hattın anma gerilimini asla aşma, şebeke tarafına uygulama.', 'Yaygın hata: akım sınırı ayarlamadan enerji vermek; yollar yanabilir.', { cat: 'ozel', ek: [['1) Bip ile ara', 'buzz', '0.4 Ω'], ['2) Enjeksiyonda gerilim (V⎓)', 'vdc', '0.62 V']] }),
+  T('bobin', '⚙️', 'DC / Step Motor Sargısı', 'ohm', STD, '4.2 Ω', OHM, 'En düşük Ω kademesi; önce prob direncini not et.', ['off'],
+    'Sürücüden ayır. DC motor: iki uç, mili yavaşça çevirerek. Bipolar step (4 tel): aynı sargının iki telini bul. Her sargı–gövde arasını da ölç.',
+    [ok('DC motor: 1 – onlarca Ω', 'Büyük motorda 1 Ω altı olabilir'), ok('Step: iki eşit sargı', 'Sargılar arası OL; 5–6 telli tipte orta uç yarım değer'), bad('OL', 'Sargı veya fırça kopuk'), bad('Gövdeyle iletim', 'Yalıtım bozuk')],
+    'Şebeke motorunu prize bağlıyken ölçme.', 'Yaygın hata: mili çevirmeden tek konumda ölçmek; kirli kolektör dilimi kaçar.', { cat: 'ozel' })
 ];
 const SYMBOLS = [
   ['V⎓', 'DC Voltaj', 'Pil, adaptör ve elektronik kart gerilimi.'],
@@ -76,7 +156,7 @@ const SYMBOLS = [
 const Meter = {
   cur: SHORTCUTS[0], isLoading: false,
   initTopics() {
-    $('#topicCards').innerHTML = TOPICS.map(t => `<button type="button" class="pick topic ${t.id === 'priz' ? 'danger' : ''}" data-t="${t.id}" aria-pressed="false"><i>${esc(t.ikon)}</i><b>${t.ad}</b></button>`).join('');
+    $('#topicCards').innerHTML = CATS.map(([cat, baslik]) => `<h3 style="grid-column:1/-1;margin:.6rem 0 0">${baslik}</h3>` + TOPICS.filter(t => t.cat === cat).map(t => `<button type="button" class="pick topic ${t.danger ? 'danger' : ''}" data-t="${t.id}" aria-pressed="false"><i>${esc(t.ikon)}</i><b>${t.ad}</b></button>`).join('')).join('');
     $$('#topicCards .topic').forEach(b => b.onclick = () => this.topic(TOPICS.find(t => t.id === b.dataset.t)));
     $('#symbolList').innerHTML = SYMBOLS.map(([s, ad, a]) => `<div class="symrow"><code>${esc(s)}</code><div><b>${ad}</b><br><span class="muted">${a}</span></div></div>`).join('');
   },
@@ -89,13 +169,18 @@ const Meter = {
     this.mark(t.id); this.draw(t);
     const black = '⚫ Siyah → <b>COM</b>', red = `🔴 Kırmızı → <b>${t.jacks[1]}</b>`;
     const step = (n, baslik, govde) => `<li><span class="num">${n}</span><div><small>${baslik}</small>${govde}</div></li>`;
-    $('#meterSteps').innerHTML = `<h3>${t.ad}</h3>${t.id === 'priz' ? `<div class="danger-box" role="alert"><b>⛔ DİKKAT: ŞEBEKE ELEKTRİĞİ ÖLDÜREBİLİR</b><br>${t.uyari}</div>` : ''}<ol class="steps">
-      ${step(1, 'Hangi mod / sembol?', `<p><code>${esc(t.modAd)}</code></p><p>${t.modAciklama}</p>`)}
+    $('#meterSteps').innerHTML = `<h3>${t.ad}</h3>${t.danger ? `<div class="danger-box" role="alert"><b>⛔ DİKKAT: ŞEBEKE ELEKTRİĞİ ÖLDÜREBİLİR</b><br>${t.uyari}</div>` : ''}<ol class="steps">
+      ${step(1, 'Hangi mod / sembol?', `<p><code>${esc(t.modAd)}</code></p><p>${t.modAciklama}</p>${t.ek ? `<div class="row">${t.ek.map((e, i) => `<button type="button" class="btn mini ${i ? '' : 'on'}" data-ek="${i}">${e[0]}</button>`).join('')}</div>` : ''}`)}
       ${step(2, 'Problar hangi deliğe?', `<p>${black}<br>${red}</p>`)}
       ${step(3, 'Enerjili mi, enerjisiz mi?', `<p>${t.enerji.map(e => `<span class="pw ${POWER[e][1]}">${POWER[e][0]}</span>`).join(' ')}</p>${t.id === 'akim' ? '<p>Bağlarken enerjisiz, okurken enerjili.</p>' : ''}`)}
       ${step(4, 'Probları nereye değdir?', `<p>${t.nere}</p>`)}
-      ${step(5, 'Ekranda ne görürsen?', `<ul class="results">${t.sonuc.map(([c, v, a]) => `<li class="${c}"><b>${c === 'ok' ? '✅' : c === 'bad' ? '❌' : '⚠️'} ${v}</b><span>${a}</span></li>`).join('')}</ul>`)}
-    </ol>${t.id === 'priz' ? '' : `<div class="safety">⚠️ ${t.uyari}</div>`}<p class="muted">Ekrandaki değer örnektir.</p>`;
+      ${step(5, 'Ekranda ne görürsen?', `<ul class="results">${t.sonuc.map(([c, v, a]) => `<li class="${c}"><b>${c === 'ok' ? '✅' : c === 'bad' ? '❌' : '⚠️'} ${v}</b><span>${a}</span></li>`).join('')}</ul><div class="safety">💡 <b>Kontak direnci / yaygın hata:</b> ${t.hata}</div>`)}
+    </ol>${t.danger ? '' : `<div class="safety">⚠️ ${t.uyari}</div>`}<p class="muted">Ekrandaki değer örnektir.</p>`;
+    $$('#meterSteps [data-ek]').forEach(b => b.onclick = () => {
+      const [, mode, sample] = t.ek[+b.dataset.ek];
+      this.draw({ mode, sample, jacks: t.jacks });
+      $$('#meterSteps [data-ek]').forEach(x => x.classList.toggle('on', x === b));
+    });
     $('#meterCard').scrollIntoView({ block: 'start', behavior: 'smooth' });
   },
   init() {

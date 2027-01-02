@@ -45,6 +45,10 @@ function drawPackage(type, names, mark) {
     if (mark === 'plus') body += '<text x="130" y="60" text-anchor="middle">+</text>';
     if (mark === 'dome') body += '<path class="sym" d="M200 55v50"/>';
     pins = [[130, 190], [190, 190]];
+  } else if (type === 'row') {
+    const n = names.length, step = Math.min(70, 260 / Math.max(1, n - 1)), x0 = 160 - step * (n - 1) / 2;
+    body = '<rect class="box" x="20" y="35" width="280" height="85" rx="12"/>';
+    for (let i = 0; i < n; i++) { const x = x0 + i * step; body += `<path class="wire" d="M${x} 120V190"/>`; pins.push([x, 190]); }
   } else if (type === 'to92' || type === 'to220') {
     body = '<path class="wire" d="M115 125V195M160 125V195M205 125V195"/>';
     body += type === 'to92' ? '<path class="box" d="M95 130V80Q95 30 160 30T225 80V130Z"/>'
@@ -133,6 +137,109 @@ const COMPONENTS = [
       m('Giriş–çıkış kısa (enerjisiz)', 'buzz', 2, 1, 'OL', '0.3 Ω  BİİP', 'OL', ['Enerjiyi kes, deşarj et.', 'IN–OUT arasında bip olmamalı.'])] }
 ];
 
+
+/* ---- Genişletilmiş ansiklopedi ---- */
+Object.assign(SYM, {
+  spst: sym('<path d="M5 35H38M38 35L80 16M82 35H115"/><circle cx="38" cy="35" r="3"/><circle cx="82" cy="35" r="3"/>'),
+  spdt: sym('<path d="M5 30H38M38 30L80 16M82 14H115M82 46H115"/><circle cx="38" cy="30" r="3"/><circle cx="82" cy="14" r="3"/><circle cx="82" cy="46" r="3"/>'),
+  dpdt: sym('<path d="M5 18H38L76 8M80 6H115M80 26H115M5 44H38L76 34M80 34H115M80 54H115M58 13V39"/>'),
+  push: sym('<path d="M5 40H40M80 40H115M36 28H84M60 28V8M50 8H70"/><circle cx="40" cy="40" r="3"/><circle cx="80" cy="40" r="3"/>'),
+  reed: sym('<ellipse cx="60" cy="30" rx="36" ry="16"/><path d="M5 30H66M115 30H74L48 22"/>'),
+  relay: sym('<rect x="12" y="18" width="30" height="24"/><path d="M27 2V18M27 42V58M42 30H62M68 40L104 22M68 40H55M108 20H115M108 45H115"/>'),
+  iso: sym('<rect x="22" y="6" width="76" height="48"/><path d="M5 18H38V24M30 24H46L38 36ZM30 36H46M38 36V42H5M52 24l14 6M52 32l14 6M78 18V42M78 26L90 16H115M78 34L90 44H115"/>'),
+  bridge: sym('<path d="M60 4L90 30L60 56L30 30ZM5 30H30M90 30H115M54 22h12l-6 10ZM54 32h12"/>'),
+  mov: sym('<path d="M5 30H35M85 30H115M35 20H85V40H35ZM35 50L80 10H90"/>'),
+  fuse: sym('<path d="M5 30H115"/><rect x="35" y="20" width="50" height="20"/>'),
+  ptc: sym('<path d="M5 30H35M85 30H115M35 20H85V40H35ZM35 50H45L80 10"/><text x="90" y="16">+t°</text>'),
+  ntc: sym('<path d="M5 30H35M85 30H115M35 20H85V40H35ZM35 50H45L80 10"/><text x="90" y="16">−t°</text>'),
+  ldr: sym('<path d="M5 35H35M85 35H115M35 25H85V45H35ZM30 4l14 14M44 18v-7M44 18h-7M48 4l14 14M62 18v-7M62 18h-7"/>'),
+  pot: sym('<path d="M5 40H35M85 40H115M35 30H85V50H35ZM60 5V30M54 22l6 8 6-8"/>'),
+  enc: sym('<circle cx="60" cy="30" r="22"/><path d="M60 30L74 16M5 12H39M5 30H38M5 48H39"/><text x="88" y="34">A C B</text>'),
+  triac: sym('<path d="M60 2V18M42 18H78M42 38H78M60 38V58M44 18L53 38L62 18ZM58 38L67 18L76 38ZM50 38L25 52H10"/>'),
+  scr: sym('<path d="M5 30H45M45 15V45L75 30ZM75 15V45M75 30H115M75 38L92 52H108"/>'),
+  igbt: sym('<path d="M5 30H42M42 14V46M50 14V46M50 22L78 8V2M50 38L78 52V58M76 51l-11-1M76 51l-5-10"/>'),
+  darl: sym('<path d="M5 24H36M36 12V36M36 18L56 6H90M36 30L62 38M62 28V50M62 34L90 12M62 44L90 58"/>'),
+  xtal: sym('<path d="M5 30H42M42 14V46M50 16H70V44H50ZM78 14V46M78 30H115"/>'),
+  trafo: sym('<path d="M5 8H30a7 7 0 0 1 0 14a7 7 0 0 1 0 14a7 7 0 0 1 0 14H5M115 8H90a7 7 0 0 0 0 14a7 7 0 0 0 0 14a7 7 0 0 0 0 14h25M54 6V54M66 6V54"/>'),
+  motor: sym('<circle cx="60" cy="30" r="22"/><path d="M5 30H38M82 30H115"/><text x="54" y="35">M</text>'),
+  conn: sym('<path d="M5 30H45M45 20l12 10-12 10M75 20L63 30l12 10M75 30H115"/>')
+});
+const pn = s => s.split('|').map(x => { const [a, ...b] = x.split(':'); return P(a, b.join(':')); });
+/* t(ad, kademe, kırmızı, siyah, sağlam, kısa, kopuk, "adım1|adım2") */
+const t = (ad, mode, r, b, okv, sh, op, steps) => m(ad, mode, r, b, okv, sh, op, steps.split('|'));
+const BEEP = '0.2 Ω  BİİP';
+const X2 = (id, ad, tags, gorev, params, s, pkg, pins, tests, mark) => COMPONENTS.push({ id, ad, tags, gorev, params: params.split('|'), sym: SYM[s], pkg, mark, pins: pn(pins), tests });
+
+X2('spst', 'SPST Anahtar', 'switch anahtar aç kapa', 'Tek kutup, tek konum: kontağı kapatınca devre tamamlanır.', 'Anma akımı ve gerilimi|AC ve DC değerleri farklıdır|Kalıcı veya anlık tip', 'spst', 'row', '1:Giriş ucu; yön yoktur.|2:Çıkış ucu.',
+  [t('Kapalı konum', 'buzz', 0, 1, BEEP, BEEP + ' (açıkken de öter: yapışık)', 'OL', 'Anahtarı devreden ayır.|Kapalı konuma getir, iki ucu ölç.'), t('Açık konum', 'buzz', 0, 1, 'OL', BEEP + ' (yapışık kontak)', 'OL (kapalıda da OL ise kopuk)', 'Açık konuma getir.|Bip olmamalı.')]);
+X2('spdt', 'SPDT Anahtar', 'switch degistirici toggle', 'Ortak ucu iki çıkıştan birine bağlayan değiştirici anahtar.', 'Anma akımı|ON-ON veya ON-OFF-ON tipi', 'spdt', 'row', '1:Birinci çıkış.|COM:Ortak uç, genellikle ortadadır.|2:İkinci çıkış.',
+  [t('1. konum COM–1', 'buzz', 1, 0, BEEP, BEEP + ' (her konumda)', 'OL', 'Siyahı 1’e, kırmızıyı COM’a koy.|Anahtarı 1. konuma al.'), t('2. konum COM–2', 'buzz', 1, 2, BEEP, BEEP + ' (her konumda)', 'OL', 'Anahtarı 2. konuma al.|COM–2 ötmeli, COM–1 OL olmalı.')]);
+X2('dpdt', 'DPDT Anahtar', 'switch cift kutup yon degistirme', 'Aynı anda hareket eden iki SPDT anahtar; motor yönü değiştirmede kullanılır.', 'Kutup başına anma akımı|ON-OFF-ON tipinde orta konum boştur', 'dpdt', 'row', '1A:A kutbu birinci uç.|CA:A kutbu ortak.|2A:A kutbu ikinci uç.|1B:B kutbu birinci uç.|CB:B kutbu ortak.|2B:B kutbu ikinci uç.',
+  [t('A kutbu CA–1A', 'buzz', 1, 0, BEEP, BEEP + ' (her konumda)', 'OL', '1. konumda CA–1A ölç.|2. konumda OL olduğunu doğrula.'), t('B kutbu CB–2B', 'buzz', 4, 5, BEEP, BEEP + ' (her konumda)', 'OL', '2. konumda CB–2B ölç.|A ile B kutupları arasında hiç bip olmamalı.')]);
+X2('buton', 'Tactile / Push Button', 'buton tus push tact', 'Basılı tutulduğunda kontağı kapatan (NO) anlık anahtar.', '4 bacaklı tipte bacaklar ikişer içten bağlıdır|Küçük akımlar içindir', 'push', 'row', 'A1:A tarafı, A2 ile içten bağlı.|A2:A tarafı.|B1:B tarafı, B2 ile içten bağlı.|B2:B tarafı.',
+  [t('Basılıyken A–B', 'buzz', 0, 2, BEEP, BEEP + ' (basmadan da öter)', 'OL', 'Önce bip ile içten bağlı bacak çiftlerini bul.|Farklı çiftlerden iki bacağa dokunup butona bas.'), t('Bırakılmışken A–B', 'buzz', 0, 2, 'OL', BEEP, 'OL', 'Butonu bırak.|Bip olmamalı.')]);
+X2('limit', 'Limit / Micro Switch', 'limit mikro switch com no nc sinir', 'Mekanik kola veya pime basılınca ortak uç NC’den NO’ya geçer.', 'Anma akımı|Kol tipi|Mekanik ömür', 'spdt', 'row', 'COM:Ortak uç.|NO:Normalde açık; basınca COM’a bağlanır.|NC:Normalde kapalı; basınca COM’dan ayrılır.',
+  [t('Serbest: COM–NC', 'buzz', 0, 2, BEEP, BEEP + ' (basınca da öter)', 'OL', 'Enerjiyi kes, bir kabloyu ayır.|Kola basmadan COM–NC ölç.|10 kez bas-çek yap, sonuç hep aynı olmalı.'), t('Basılı: COM–NO', 'buzz', 0, 1, BEEP, BEEP + ' (basmadan da öter)', 'OL', 'Kola bas, COM–NO ölç.|10 kez tekrarla.'), t('Kontak direnci', 'ohm', 0, 2, '0.3 Ω', '0.3 Ω (basınca da aynı)', 'OL', 'Önce probları birbirine değdirip değeri not et.|COM–NC ölç ve prob direncini çıkar.')]);
+X2('reed', 'Reed Switch', 'reed manyetik miknatis kapi sensoru', 'Cam tüp içindeki iki yaprak mıknatıs yaklaşınca birleşir.', 'NO veya NC tip|Cam gövde kırılgandır|Küçük akım sınırı', 'reed', 'axial', '1:Yönsüz uç.|2:Yönsüz uç.',
+  [t('Mıknatıs yakında', 'buzz', 0, 1, BEEP, BEEP + ' (mıknatıssız da öter)', 'OL', 'Bir ucu ayır.|Mıknatısı yaklaştır (NO tip).'), t('Mıknatıs uzakta', 'buzz', 0, 1, 'OL', BEEP, 'OL', 'Mıknatısı uzaklaştır.|Bip kesilmeli.')]);
+X2('role', 'Elektromekanik Röle', 'role relay bobin kontak', 'Bobin enerjilenince mıknatıslanıp kontakları değiştirir; kontrol ve yük tarafı yalıtılır.', 'Bobin gerilimi|Kontak akımı (AC/DC)|Bobin direnci', 'relay', 'row', 'A1:Bobin ucu.|A2:Bobin ucu.|COM:Ortak kontak.|NO:Normalde açık.|NC:Normalde kapalı.',
+  [t('Bobin direnci', 'ohm', 0, 1, '160 Ω', '0.4 Ω', 'OL', 'Röleyi sök.|A1–A2 ölç.|Veri sayfasıyla karşılaştır.'), t('Boşta COM–NC', 'buzz', 2, 4, BEEP, BEEP + ' (enerjide de öter)', 'OL', 'Bobin enerjisizken ölç.'), t('Boşta COM–NO', 'buzz', 2, 3, 'OL', BEEP + ' (yapışık)', 'OL (enerjide de OL ise bozuk)', 'Bobin enerjisizken OL olmalı.|Anma gerilimi verince ötmeli.')]);
+X2('ssr', 'SSR (Katı Hal Rölesi)', 'ssr solid state kati hal', 'Optik yalıtımlı elektronik röle; hareketli parçası yoktur. AC ve DC yük tipleri farklıdır.', 'Giriş aralığı (ör. 3–32 V DC)|Yük tipi AC/DC ve akımı|Soğutucu ihtiyacı|Kapalıyken küçük kaçak akım', 'iso', 'row', 'L1:Yük çıkışı.|L2:Yük çıkışı.|+:Kontrol girişi artı.|−:Kontrol girişi eksi.',
+  [t('Çıkış, kontrolsüz', 'ohm', 0, 1, 'OL', '0.5 Ω (delinmiş)', 'OL (bu testle anlaşılmaz)', 'Yük ve şebeke bağlantılarını tamamen sök.|Çıkış uçlarını ölç.|Sağlamlığın kesin testi güvenli bir test yüküyle yapılır.'), t('Giriş tarafı', 'diode', 2, 3, 'OL veya sabit bir değer (modele göre)', '0.000 V  BİİP', 'OL (kesin değildir)', 'Kontrol uçlarını ayır.|Kısa devre olmadığını doğrula.')]);
+X2('opto', 'Optokuplör (PC817)', 'optokuplor pc817 yalitim', 'Giriş LED’inin ışığı çıkış transistörünü iletime sokar; iki taraf elektriksel olarak ayrıdır.', 'Yalıtım gerilimi|CTR (akım aktarım oranı)|LED akımı 5–20 mA', 'iso', 'row', 'A (1):LED anodu.|K (2):LED katodu.|E (3):Çıkış emitörü.|C (4):Çıkış kolektörü.',
+  [t('Giriş LED’i', 'diode', 0, 1, '1.080 V', '0.000 V  BİİP', 'OL', 'Kırmızı pin 1, siyah pin 2.|Ters yönde OL olmalı.'), t('Çıkış, sürülmeden', 'diode', 3, 2, 'OL', '0.000 V  BİİP', 'OL (sürerek dene)', 'Kırmızı pin 4, siyah pin 3.|Sonra girişe 5 V + 1 kΩ verip iletimi doğrula.')]);
+X2('kopru', 'Köprü Diyot', 'kopru dogrultucu bridge', 'Dört diyotla AC gerilimi tam dalga DC’ye çevirir.', 'Ortalama akım|Ters tepe gerilimi|Toplam ileri düşüm ≈1–2 V', 'bridge', 'row', '+:DC artı çıkış.|~1:AC giriş.|~2:AC giriş.|−:DC eksi çıkış.',
+  [t('− → ~1', 'diode', 3, 1, '0.540 V', '0.000 V  BİİP', 'OL', 'Enerjiyi kes, deşarj et.|Kırmızı −, siyah ~1. Sonra ~2 ile tekrarla.'), t('~1 → +', 'diode', 1, 0, '0.540 V', '0.000 V  BİİP', 'OL', 'Kırmızı ~1, siyah +. Sonra ~2 ile tekrarla.'), t('~1 – ~2', 'diode', 1, 2, 'OL', '0.000 V  BİİP', 'OL (diğer testlerle ayır)', 'İki yönde de OL olmalı.')]);
+X2('schottky', 'Schottky Diyot', '1n5819 1n5822 hizli', 'Düşük ileri gerilimli, hızlı diyot; anahtarlamalı kaynaklarda kullanılır.', 'Vf ≈ 0,15–0,45 V|Ters gerilim genellikle düşüktür|Sıcakta kaçak akım artar', 'diode', 'axial', 'A:Anot.|K:Katot (şeritli uç).',
+  [t('İleri yön', 'diode', 0, 1, '0.231 V', '0.000 V  BİİP', 'OL', 'Bir bacağı ayır.|Kırmızı anot, siyah katot.'), t('Ters yön', 'diode', 1, 0, 'OL', '0.000 V  BİİP', 'OL', 'Probları çevir.|Küçük kaçak değeri görülebilir.')], 'band');
+X2('varistor', 'Varistör (MOV)', 'mov varistor asiri gerilim parafudr', 'Gerilim eşiği aşılınca direnci hızla düşer ve darbeyi söndürür.', 'Varistör gerilimi (ör. 470 V)|Darbe enerjisi (J)|Çap (07D, 14D)', 'mov', 'radial', '1:Yönsüz uç.|2:Yönsüz uç.',
+  [t('Direnç', 'ohm', 0, 1, 'OL', '0.6 Ω', 'OL (bu testle anlaşılmaz)', 'Fişi çek, deşarj et.|Bir bacağı ayır.|Yüksek Ω kademesinde ölç.|Eşik gerilimi multimetreyle test edilemez.')], 'disc');
+X2('sigorta', 'Sigorta (Cam / SMD)', 'fuse cam smd', 'Aşırı akımda eriyerek devreyi kalıcı olarak keser.', 'Anma akımı|Hızlı (F) veya gecikmeli (T)|Anma gerilimi ve kesme kapasitesi', 'fuse', 'axial', '1:Yönsüz uç.|2:Yönsüz uç.',
+  [t('Süreklilik', 'buzz', 0, 1, BEEP, BEEP, 'OL', 'Enerjiyi kes, yuvasından çıkar.|İki ucu ölç.')]);
+X2('ptc', 'PTC Sigorta (Resettable)', 'ptc polyfuse resetlenebilir', 'Aşırı akımda ısınıp direncini yükseltir; soğuyunca geri döner.', 'Tutma akımı ve açma akımı|En yüksek gerilim|Soğuk direnç', 'ptc', 'radial', '1:Yönsüz uç.|2:Yönsüz uç.',
+  [t('Soğuk direnç', 'ohm', 0, 1, '0.4 Ω', '0.0 Ω', 'OL', 'Gücü kes, birkaç dakika soğumasını bekle.|Direnci ölç.|Açmadan sonra değer bir süre yüksek kalabilir.')], 'disc');
+X2('pot', 'Potansiyometre / Trimpot', 'potansiyometre trimpot ayar', 'Orta ucu direnç izi üzerinde gezdirerek ayarlanabilir gerilim bölücü oluşturur.', 'Toplam direnç|Lineer (B) veya logaritmik (A)|Güç sınırı', 'pot', 'row', '1:İzin bir ucu.|2:Orta uç (sürgü).|3:İzin diğer ucu.',
+  [t('Toplam direnç', 'ohm', 0, 2, '9.87 kΩ (10 kΩ)', '0.3 Ω', 'OL', 'Gücü kes.|Dış bacakları ölç.'), t('Sürgü taraması', 'ohm', 1, 0, 'Çevirdikçe 0 → 9.87 kΩ düzgün', '0.3 Ω (değişmiyor)', 'OL / sıçrıyor', 'Orta ve dış bacağı ölç.|Mili yavaşça çevir.')]);
+X2('enkoder', 'Döner Enkoder', 'encoder enkoder rotary ec11', 'Dönerken iki kontak faz farklı darbe üretir; yön ve adım anlaşılır.', 'Tur başına darbe|Butonlu tip (EC11)|Mekanik veya optik (bu test mekanik içindir)', 'enc', 'row', 'A:A kanalı.|C:Ortak.|B:B kanalı.|S1:Buton ucu.|S2:Buton ucu.',
+  [t('A kanalı', 'buzz', 0, 1, 'Çevirdikçe bip / OL', BEEP + ' (sürekli)', 'OL (hiç ötmüyor)', 'Devreden ayır.|A–C ölçerken mili yavaş çevir.'), t('B kanalı', 'buzz', 2, 1, 'Çevirdikçe bip / OL', BEEP + ' (sürekli)', 'OL (hiç ötmüyor)', 'B–C için tekrarla.'), t('Buton', 'buzz', 3, 4, 'Basınca bip', BEEP + ' (basmadan)', 'OL', 'Mile basıp S1–S2 ölç.')]);
+X2('ntc', 'NTC Termistör', 'ntc termistor sicaklik', 'Sıcaklık arttıkça direnci düşen sensör; ayrıca yol verme akımını sınırlamada kullanılır.', '25 °C direnci (ör. 10 kΩ)|Beta katsayısı', 'ntc', 'radial', '1:Yönsüz uç.|2:Yönsüz uç.',
+  [t('Direnç', 'ohm', 0, 1, '10.2 kΩ (ısıtınca düşer)', '0.3 Ω', 'OL', 'Bir ucu ayır.|Ölç, sonra parmakla ısıtıp değişimi izle.')], 'disc');
+X2('ldr', 'LDR (Fotodirenç)', 'ldr isik sensoru fotodirenc', 'Işık arttıkça direnci azalır.', 'Aydınlık ve karanlık direnci|Yavaş tepki|Güç sınırı', 'ldr', 'radial', '1:Yönsüz uç.|2:Yönsüz uç.',
+  [t('Aydınlıkta', 'ohm', 0, 1, '8.4 kΩ', '0.3 Ω', 'OL', 'Bir ucu ayır, ışıkta ölç.'), t('Karanlıkta', 'ohm', 0, 1, '650 kΩ', '0.3 Ω', 'OL', 'Üstünü kapat, değer belirgin yükselmeli.')], 'disc');
+X2('triyak', 'Triyak (BT136 sınıfı)', 'triac triyak dimmer', 'Gate darbesiyle iki yönde de iletime geçen AC anahtar.', 'Akım ve tepe gerilimi|Gate tetik akımı|Yalıtımsız sırt şebekede olabilir', 'triac', 'to220', 'MT1:Ana uç 1; gate bu uca göre tetiklenir.|MT2:Ana uç 2.|G:Gate.',
+  [t('MT1–MT2', 'ohm', 1, 0, 'OL', '0.4 Ω', 'OL (gate testine bak)', 'Fişi çek, sök.|İki yönde ölç.'), t('G–MT1', 'ohm', 2, 0, '85 Ω', '0.0 Ω', 'OL', 'İki yönde benzer, düşük bir değer beklenir.')]);
+X2('scr', 'SCR (Tristör)', 'scr tristor bt151', 'Gate darbesiyle tek yönde iletime geçer, akım kesilene kadar açık kalır.', 'Akım ve gerilim|Gate tetik akımı|Tutma akımı', 'scr', 'to220', 'K:Katot.|A:Anot.|G:Gate.',
+  [t('A–K', 'ohm', 1, 0, 'OL', '0.4 Ω', 'OL (gate testine bak)', 'Sök ve deşarj et.|İki yönde ölç.'), t('G–K', 'diode', 2, 0, '0.620 V (modele göre düşük Ω)', '0.000 V  BİİP', 'OL', 'Kırmızı G, siyah K.')]);
+X2('igbt', 'IGBT', 'igbt inverter induksiyon', 'MOSFET gibi gerilimle sürülür, yüksek akımı BJT gibi taşır; invertör ve indüksiyon ocaklarında kullanılır.', 'Vces (ör. 600 / 1200 V)|Ic|Dahili diyot her modelde yoktur', 'igbt', 'to220', 'G:Gate.|C:Kolektör (genellikle metal sırt).|E:Emitör.',
+  [t('E → C diyodu', 'diode', 2, 1, '0.430 V (diyotlu tipte)', '0.000 V  BİİP', 'OL (diyotsuz tipte normal)', 'DC bara kondansatörlerini boşalt, sök.|G–E’yi birleştirip gate’i boşalt.|Kırmızı E, siyah C.'), t('C → E kaçak', 'diode', 1, 2, 'OL', '0.000 V  BİİP', 'OL', 'Gate boşken OL olmalı.'), t('Gate yalıtımı', 'ohm', 0, 2, 'OL', '14 Ω', 'OL (bu testle anlaşılmaz)', 'G–E arasını iki yönde ölç.')]);
+X2('darlington', 'Darlington (TIP120)', 'darlington tip120 tip122', 'İki transistörün tek gövdede birleşimi; çok yüksek akım kazancı sağlar.', 'hFE genellikle 1000 üstü|B–E eşiği ≈1,2 V|Doyum gerilimi yüksektir, ısınır', 'darl', 'to220', 'B:Baz.|C:Kolektör.|E:Emitör.',
+  [t('B → E', 'diode', 0, 2, '1.280 V (iç dirence göre değişir)', '0.000 V  BİİP', 'OL', 'Sök.|Kırmızı B, siyah E.'), t('B → C', 'diode', 0, 1, '0.620 V', '0.000 V  BİİP', 'OL', 'Kırmızı B, siyah C.'), t('C → E', 'diode', 1, 2, 'OL', '0.000 V  BİİP', 'OL', 'OL olmalı; ters yönde dahili diyot okunur.')]);
+X2('kristal', 'Kristal Osilatör', 'kristal xtal quartz', 'Mekanik rezonansla kararlı saat frekansı üretir.', 'Frekans|Yük kapasitesi (pF)|Tolerans (ppm)', 'xtal', 'radial', '1:Yönsüz uç.|2:Yönsüz uç.',
+  [t('Kaçak testi', 'ohm', 0, 1, 'OL (salınımı kanıtlamaz)', '12 Ω', 'OL (bu testle anlaşılmaz)', 'Bir bacağı ayır.|En yüksek Ω kademesinde ölç.|Frekansı osiloskopla doğrula.')]);
+X2('trafo', 'Doğrusal Trafo', 'trafo transformator primer sekonder', 'Manyetik kuplajla AC gerilimi yükseltir veya düşürür ve yalıtım sağlar.', 'Primer / sekonder gerilimi|Güç (VA)|Termik sigorta', 'trafo', 'row', 'P1:Primer (şebeke tarafı).|P2:Primer.|S1:Sekonder.|S2:Sekonder.',
+  [t('Primer sargı', 'ohm', 0, 1, '480 Ω', '1.2 Ω (sarım kısası şüphesi)', 'OL', 'Fişi çek.|P1–P2 ölç.'), t('Sekonder sargı', 'ohm', 2, 3, '0.8 Ω', '0.0 Ω (kesin ayırt edilemez)', 'OL', 'S1–S2 ölç.'), t('Primer–sekonder yalıtımı', 'ohm', 0, 2, 'OL', '35 Ω (yalıtım delik)', 'OL', 'En yüksek Ω kademesi.|OL dışında değer tehlikelidir.')]);
+X2('dcmotor', 'DC Motor', 'motor fircali', 'Sargıdan geçen akımın manyetik alanı mili döndürür.', 'Anma gerilimi|Boşta ve kilitli akım|Koruma diyodu veya sürücü', 'motor', 'row', '+:Motor ucu (yön kutba bağlı).|−:Motor ucu.',
+  [t('Sargı direnci', 'ohm', 0, 1, '4.2 Ω (çevirdikçe az oynar)', '0.1 Ω', 'OL', 'Sürücüden ayır.|Mili yavaşça çevirerek ölç.')]);
+X2('step', 'Step Motor (Bipolar)', 'step adim motoru nema', 'Sargıları sırayla enerjileyerek adım adım döner.', 'Faz akımı|Adım açısı (1,8°)|Faz direnci', 'motor', 'row', 'A+:A sargısı.|A−:A sargısı.|B+:B sargısı.|B−:B sargısı.',
+  [t('A sargısı', 'ohm', 0, 1, '2.4 Ω', '0.0 Ω', 'OL', 'Sürücü kapalıyken sök.|A+–A− ölç.'), t('B sargısı', 'ohm', 2, 3, '2.4 Ω (A ile eşit)', '0.0 Ω', 'OL', 'B+–B− ölç.'), t('Sargılar arası', 'ohm', 0, 2, 'OL', '3 Ω (yalıtım bozuk)', 'OL', 'İki sargı birbirinden yalıtık olmalı.')]);
+X2('konnektor', 'Kablo / Konnektör', 'kablo soket konnektor jumper', 'Devre bölümleri arasında akım ve sinyal taşır.', 'Kesit (mm² / AWG)|Akım sınırı|Pin dizilimi ve kilit', 'conn', 'row', '1A:Birinci tel, giriş.|1B:Birinci tel, çıkış.|2A:Komşu tel.',
+  [t('Tel sürekliliği', 'buzz', 0, 1, BEEP, BEEP, 'OL', 'Enerjiyi kes, iki ucu ayır.|Aynı telin iki ucunu ölç.'), t('Komşu tel kısası', 'buzz', 0, 2, 'OL', BEEP, 'OL', 'Komşu teller arasında bip olmamalı.')]);
+
+/* Tipik arıza belirtileri ve kategoriler */
+const FAULTS = {
+  direnc: 'Kararmış gövde|Devre hiç çalışmaz (kopuk)|Gerilim veya akım değerleri kayar', 'kond-el': 'Şişme veya akma|Besleme dalgalanması, vızıltı|Isınınca veya soğukta açılmama', 'kond-ser': 'Çatlak sonrası hattın kısa devre olması|Gürültü ve rastgele sıfırlanma', 'kond-tan': 'Kısa devre ve yanık|Besleme hattının çökmesi', bobin: 'Yanık koku|Regülatör çıkış vermez|İnce vızıltı', diyot: 'Sigorta atması (kısa)|Çıkışta gerilim olmaması (kopuk)', led: 'Yanmama|Titreme|Renk veya parlaklık kaybı', zener: 'Referans gerilimi yanlış|Seri dirençte aşırı ısınma', npn: 'Yük hep açık veya hiç çalışmıyor|Aşırı ısınma', pnp: 'Yük kapanmıyor|Yük hiç çalışmıyor', mosfet: 'Motor veya fan durmuyor|Aşırı ısınma|Sürücü entegrenin de yanması', ne555: 'Osilasyon yok|Çıkış sabit kalıyor|Entegre ısınıyor', lm358: 'Çıkış bir uca yapışık|Eşik tutarsız', lm7805: 'Çıkış yok veya girişe eşit|Aşırı ısınıp kapanma', lm317: 'Ayar çalışmıyor|Çıkış girişe yakın',
+  spst: 'Açılıp kapanmama|Temassızlık|Kontakta ısınma', spdt: 'Bir konumda çalışmama|İki çıkışın birden aktif olması', dpdt: 'Tek kutbun çalışmaması|Motor yönünün değişmemesi', buton: 'Basınca algılamama|Takılı kalma|Çift tetikleme', limit: 'Makine sınırda durmuyor|Sürekli sınırda görünme|Aralıklı hata', reed: 'Mıknatısa tepki yok|Yapışık kalma|Kırık cam', role: 'Tık sesi yok|Tık var ama yük çalışmıyor|Kontak yapışması, vızıltı', ssr: 'Yük hep açık (en sık)|Tetiklense de açılmama|Aşırı ısınma', opto: 'Geri besleme kaybı ve yanlış çıkış gerilimi|Sinyalin karşıya geçmemesi', kopru: 'Sigorta hemen atıyor|DC gerilim düşük, uğultu', schottky: 'Regülatör korumaya giriyor|Sıcakta kaçak artışı', varistor: 'Sigorta atması|Çatlak, yanık veya patlak gövde', sigorta: 'Cihaz tamamen ölü|Kararmış cam', ptc: 'USB veya pil hattında gerilim yok|Soğuyunca düzelme', pot: 'Cızırtı|Ayarın sıçraması|Uçlarda tepkisizlik', enkoder: 'Adım atlama|Ters yöne sayma|Buton çalışmıyor', ntc: 'Yanlış sıcaklık okuma|Fan sürekli çalışıyor veya hiç çalışmıyor', ldr: 'Işığa tepki yok|Yanlış eşikte tetikleme', triyak: 'Dimmer kapanmıyor|Yük çalışmıyor|Yarım güç veya titreme', scr: 'Tetiklenmiyor|Sürekli iletimde kalıyor', igbt: 'Sigorta ve köprü diyot birlikte yanar|Invertör aşırı akım hatası', darlington: 'Röle veya motor hep açık|Aşırı ısınma', kristal: 'Mikrodenetleyici çalışmıyor|Saat kayması|Soğukta başlamama', trafo: 'Çıkış yok|Aşırı ısınma ve koku|Yüksek uğultu', dcmotor: 'Dönmüyor veya elle itince dönüyor|Kıvılcım ve güç kaybı', step: 'Titriyor ama dönmüyor|Adım kaçırma', konnektor: 'Oynatınca çalışma|Isınmış veya erimiş pin|Aralıklı hata'
+};
+const GROUPS = [
+  ['Anahtar & Bağlantı', 'spst spdt dpdt buton limit reed konnektor sigorta ptc'],
+  ['Pasif & Sensör', 'direnc pot kond-el kond-ser kond-tan bobin trafo varistor ntc ldr kristal'],
+  ['Diyot', 'diyot schottky zener kopru led'],
+  ['Transistör & Güç', 'npn pnp darlington mosfet igbt triyak scr'],
+  ['Röle, Yalıtım & Motor', 'role ssr opto enkoder dcmotor step'],
+  ['Entegre & Regülatör', 'ne555 lm358 lm7805 lm317']
+].map(([ad, ids]) => [ad, ids.split(' ')]);
+COMPONENTS.forEach(c => { c.ariza = FAULTS[c.id].split('|'); });
+
 /* Parça sayfası arayüzü */
 const Parts = {
   cur: 'direnc', test: 0, state: 'ok', view: 'info',
@@ -142,8 +249,10 @@ const Parts = {
   },
   list() {
     const q = trLower($('#partSearch').value);
-    $('#partList').innerHTML = COMPONENTS.filter(c => trLower(c.ad + ' ' + c.tags).includes(q))
-      .map(c => `<button class="chip ${c.id === this.cur ? 'on' : ''}" data-id="${c.id}">${c.ad}</button>`).join('') || '<span class="muted">Sonuç yok.</span>';
+    $('#partList').innerHTML = GROUPS.map(([ad, ids]) => {
+      const hits = ids.map(id => COMPONENTS.find(c => c.id === id)).filter(c => trLower(c.ad + ' ' + c.tags + ' ' + ad).includes(q));
+      return hits.length ? `<h3 style="width:100%;margin:.4rem 0 0">${ad}</h3>` + hits.map(c => `<button class="chip ${c.id === this.cur ? 'on' : ''}" data-id="${c.id}">${c.ad}</button>`).join('') : '';
+    }).join('') || '<span class="muted">Sonuç yok.</span>';
     $$('#partList .chip').forEach(b => b.onclick = () => this.show(b.dataset.id));
   },
   show(id) {
@@ -158,7 +267,9 @@ const Parts = {
       const pk = drawPackage(c.pkg, c.pins.map(p => p.ad), c.mark);
       html += `<p><b>Görevi:</b> ${c.gorev}</p><h3>Kritik parametreler</h3><ul>${c.params.map(p => `<li>${p}</li>`).join('')}</ul>
         <h3>Sembol</h3>${c.sym}<h3>Pinout</h3><div class="svgbox"><svg viewBox="0 0 320 230" style="max-width:420px;margin:auto">${pk.body}</svg></div>
-        <p class="alert" id="pinInfo">Bacağın üzerine gel veya dokun.</p>`;
+        <p class="alert" id="pinInfo">Bacağın üzerine gel veya dokun.</p>
+        <h3>Tipik arıza belirtileri</h3><ul>${c.ariza.map(a => `<li>${a}</li>`).join('')}</ul>
+        <p class="muted">Bacak sırası modele göre değişebilir; veri sayfasından doğrula.</p>`;
     } else {
       const t = c.tests[this.test], pk = drawPackage(c.pkg, c.pins.map(p => p.ad), c.mark);
       const val = t[this.state];
